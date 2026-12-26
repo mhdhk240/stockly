@@ -50,6 +50,7 @@ export default function ImportProductsPage() {
     errorCount: number;
   } | null>(null);
   const [fileError, setFileError] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
 
   const validation = useMemo(() => {
     if (step < 3 && rawRows.length === 0) return null;
@@ -71,9 +72,13 @@ export default function ImportProductsPage() {
     );
   }
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const processFile = async (file: File) => {
+    const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+    if (!['xlsx', 'xls', 'csv'].includes(ext)) {
+      setFileError('Unsupported file type. Please drop or select an .xlsx, .xls, or .csv file.');
+      return;
+    }
+
     setFileError('');
     setImportResult(null);
 
@@ -92,6 +97,33 @@ export default function ImportProductsPage() {
     } catch {
       setFileError('Could not read this file. Please upload a valid .xlsx, .xls, or .csv file.');
     }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await processFile(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!isDragging) setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    await processFile(file);
   };
 
   const handleDownloadSample = () => {
@@ -170,14 +202,26 @@ export default function ImportProductsPage() {
       {/* Step 1: Upload */}
       {step === 1 && (
         <div className="bg-white rounded-xl border border-[#E5E5E0] p-6 space-y-4">
-          <div className="border-2 border-dashed border-[#E5E5E0] rounded-xl p-8 text-center space-y-3 bg-[#FAFAF7]">
+          <div
+            onDragOver={handleDragOver}
+            onDragEnter={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={`border-2 border-dashed rounded-xl p-8 text-center space-y-3 transition-colors ${
+              isDragging
+                ? 'border-[#245C45] bg-emerald-50/70'
+                : 'border-[#E5E5E0] bg-[#FAFAF7]'
+            }`}
+          >
             <Upload className="w-8 h-8 text-[#245C45] mx-auto" />
             <div>
               <p className="text-sm font-semibold text-[#242824]">
-                Choose an Excel (.xlsx, .xls) or CSV file
+                {isDragging
+                  ? 'Drop your spreadsheet here'
+                  : 'Drag and drop an Excel (.xlsx, .xls) or CSV file here'}
               </p>
               <p className="text-xs text-[#5C635C] mt-1">
-                First sheet will be used. You can match columns in the next step.
+                Or click below to browse. First sheet will be used.
               </p>
             </div>
             <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#245C45] hover:bg-[#1D4B38] text-white text-sm font-medium cursor-pointer">
