@@ -81,7 +81,6 @@ export default function ReportsPage() {
             'Ownership %': Number(s.ownershipPercent),
             'Share of Net Assets': Number(share.toFixed(2)),
             'Zakat (2.5%)': Number(zakat.toFixed(2)),
-            'Approved Distribution': Number(s.approvedDistribution),
             Status: isDraft ? 'Draft' : 'Final Approved',
           };
         })
@@ -430,7 +429,6 @@ export default function ReportsPage() {
                       <th className="py-3 px-4 text-right">Ownership %</th>
                       <th className="py-3 px-4 text-right">Share of Net Assets</th>
                       <th className="py-3 px-4 text-right">Zakat (2.5%)</th>
-                      <th className="py-3 px-4 text-right">Approved Distribution</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E5E5E0]">
@@ -450,9 +448,6 @@ export default function ReportsPage() {
                           </td>
                           <td className="py-3 px-4 text-right font-semibold tabular-nums text-[#245C45]">
                             {formatINR(zakat)}
-                          </td>
-                          <td className="py-3 px-4 text-right tabular-nums text-[#242824]">
-                            {formatINR(s.approvedDistribution)}
                           </td>
                         </tr>
                       );
