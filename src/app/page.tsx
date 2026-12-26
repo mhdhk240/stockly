@@ -52,10 +52,12 @@ export default function OverviewPage() {
           )}
           <Link
             href="/count"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#245C45] hover:bg-[#1D4B38] text-white text-sm font-medium transition-colors shadow-xs"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#245C45] hover:bg-[#1D4B38] text-white text-base font-medium transition-colors shadow-xs"
           >
-            <ClipboardCheck className="w-4 h-4" />
-            <span>Continue Counting</span>
+            <ClipboardCheck className="w-5 h-5" />
+            <span>
+              {summary.countedProducts === 0 ? 'Start Counting' : 'Continue Counting'}
+            </span>
             <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
@@ -137,9 +139,9 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      {/* Two-column activity & verification */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Products Requiring Verification */}
+      {/* Activity & Verification (show Verification only when items need attention) */}
+      <div className={`grid grid-cols-1 ${verificationItems.length > 0 || pendingCorrections.length > 0 ? 'lg:grid-cols-2' : ''} gap-6`}>
+        {(verificationItems.length > 0 || pendingCorrections.length > 0) && (
         <section className="bg-white rounded-xl border border-[#E5E5E0] p-5">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
@@ -156,49 +158,43 @@ export default function OverviewPage() {
             </Link>
           </div>
 
-          {verificationItems.length === 0 && pendingCorrections.length === 0 ? (
-            <div className="py-8 text-center text-sm text-[#5C635C]">
-              <CheckCircle2 className="w-6 h-6 text-emerald-700 mx-auto mb-2" />
-              All counted items look good. No items need verification.
-            </div>
-          ) : (
-            <ul className="divide-y divide-[#E5E5E0]">
-              {verificationItems.map((item) => (
-                <li key={item.productId} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#242824] truncate">
-                      {item.name}
-                    </p>
-                    <p className="text-xs text-[#5C635C]">
-                      {item.code} · Counted: {formatQuantity(item.countedQuantity)} {item.unit}
-                    </p>
-                  </div>
-                  <span className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
-                    Needs Review
-                  </span>
-                </li>
-              ))}
-              {pendingCorrections.map((corr) => (
-                <li key={corr.id} className="py-3 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#242824] truncate">
-                      Correction: {corr.productName}
-                    </p>
-                    <p className="text-xs text-[#5C635C]">
-                      {corr.previousQuantity ?? '—'} → {corr.requestedQuantity} by {corr.requestedByName}
-                    </p>
-                  </div>
-                  <Link
-                    href="/count?filter=needs_review"
-                    className="shrink-0 text-xs font-medium text-[#245C45] hover:underline"
-                  >
-                    Approve / Reject
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ul className="divide-y divide-[#E5E5E0]">
+            {verificationItems.map((item) => (
+              <li key={item.productId} className="py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-[#242824] truncate">
+                    {item.name}
+                  </p>
+                  <p className="text-xs text-[#5C635C]">
+                    {item.code} · Counted: {formatQuantity(item.countedQuantity)} {item.unit}
+                  </p>
+                </div>
+                <span className="shrink-0 inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
+                  Needs Review
+                </span>
+              </li>
+            ))}
+            {pendingCorrections.map((corr) => (
+              <li key={corr.id} className="py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-[#242824] truncate">
+                    Correction: {corr.productName}
+                  </p>
+                  <p className="text-xs text-[#5C635C]">
+                    {corr.previousQuantity ?? '—'} → {corr.requestedQuantity} by {corr.requestedByName}
+                  </p>
+                </div>
+                <Link
+                  href="/count?filter=needs_review"
+                  className="shrink-0 text-xs font-medium text-[#245C45] hover:underline"
+                >
+                  Approve / Reject
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
+        )}
 
         {/* Recent Counting Activity */}
         <section className="bg-white rounded-xl border border-[#E5E5E0] p-5">

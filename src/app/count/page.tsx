@@ -348,14 +348,19 @@ export default function CountStockPage() {
                 </div>
               </div>
 
-              {/* Large Mobile-Friendly Quantity Input */}
+              {/* Large Mobile-Friendly Quantity Input (Calculator Feel) */}
               <div>
-                <label
-                  htmlFor="counted-qty-input"
-                  className="block text-sm font-medium text-[#242824] mb-2"
-                >
-                  Physically Counted Quantity ({formatUnitLabel(selectedProduct.unit)})
-                </label>
+                <div className="flex items-center justify-between mb-2">
+                  <label
+                    htmlFor="counted-qty-input"
+                    className="text-sm font-medium text-[#242824]"
+                  >
+                    Counted Quantity
+                  </label>
+                  <span className="px-2.5 py-0.5 rounded-md bg-[#FAFAF7] border border-[#E5E5E0] text-xs font-semibold text-[#245C45]">
+                    {formatUnitLabel(selectedProduct.unit)}
+                  </span>
+                </div>
                 <input
                   id="counted-qty-input"
                   type="number"
@@ -368,9 +373,31 @@ export default function CountStockPage() {
                     setQuantityInput(e.target.value);
                     setSubUnitInput('');
                   }}
-                  placeholder="Enter count (e.g. 24)"
-                  className="w-full px-4 py-4 text-2xl font-semibold tabular-nums rounded-xl border-2 border-[#E5E5E0] bg-[#FAFAF7] text-[#242824] focus:outline-none focus:border-[#245C45] focus:bg-white"
+                  placeholder="0"
+                  className="w-full px-4 py-4 text-3xl font-semibold tabular-nums rounded-xl border-2 border-[#E5E5E0] bg-[#FAFAF7] text-[#242824] focus:outline-none focus:border-[#245C45] focus:bg-white"
                 />
+
+                {/* Quick-tap calculator steppers for mobile */}
+                <div className="grid grid-cols-4 gap-2 mt-2.5">
+                  {[-1, 1, 5, 10].map((delta) => (
+                    <button
+                      key={delta}
+                      type="button"
+                      disabled={isLocked}
+                      onClick={() => {
+                        const current = isValidNonNegativeNumber(quantityInput)
+                          ? new Decimal(quantityInput)
+                          : new Decimal(0);
+                        const next = Decimal.max(0, current.plus(delta));
+                        setQuantityInput(next.toString());
+                        setSubUnitInput('');
+                      }}
+                      className="py-2.5 rounded-lg border border-[#E5E5E0] bg-[#FAFAF7] hover:bg-white active:bg-[#E5E5E0]/40 text-sm font-semibold tabular-nums text-[#242824] disabled:opacity-50"
+                    >
+                      {delta > 0 ? `+${delta}` : delta}
+                    </button>
+                  ))}
+                </div>
 
                 {selectedProduct.unitsPerPack && selectedProduct.baseUnit && (
                   <div className="mt-2.5 p-3 rounded-lg bg-[#FAFAF7] border border-[#E5E5E0] space-y-2">
