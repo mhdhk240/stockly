@@ -22,12 +22,7 @@ export default function ShopAccountsPage() {
   const [expenseItemName, setExpenseItemName] = useState('');
   const [expenseItemAmount, setExpenseItemAmount] = useState('');
 
-  // General entry fallback
-  const [category, setCategory] = useState<FinancialCategory>('other_assets');
-  const [description, setDescription] = useState('');
-  const [amount, setAmount] = useState('');
-  const [entryDate, setEntryDate] = useState(state.session.sessionDate);
-  const [notes, setNotes] = useState('');
+  const [entryDate] = useState(state.session.sessionDate);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   if (!permissions.canViewFinancials) {
@@ -345,82 +340,8 @@ export default function ShopAccountsPage() {
         </div>
       )}
 
-      {/* Optional Other Entry + Recorded List */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {permissions.canManageFinancials && (
-          <section className="lg:col-span-5 bg-white rounded-xl border border-[#E5E5E0] p-5 space-y-3.5">
-            <h2 className="text-sm font-semibold text-[#242824]">
-              Other Balance / Adjustment
-            </h2>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!description.trim()) return;
-                if (saveEntry(category, description.trim(), amount, notes)) {
-                  setDescription('');
-                  setAmount('');
-                  setNotes('');
-                }
-              }}
-              className="space-y-3"
-            >
-              <select
-                disabled={isLocked}
-                value={category}
-                onChange={(e) => setCategory(e.target.value as FinancialCategory)}
-                className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] bg-white text-sm"
-              >
-                {FINANCIAL_CATEGORIES.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                disabled={isLocked}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Description"
-                className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                required
-              />
-              <div className="grid grid-cols-2 gap-2.5">
-                <input
-                  type="number"
-                  step="0.01"
-                  disabled={isLocked}
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="Amount (₹)"
-                  className="px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
-                  required
-                />
-                <input
-                  type="date"
-                  disabled={isLocked}
-                  value={entryDate}
-                  onChange={(e) => setEntryDate(e.target.value)}
-                  className="px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                  required
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={isLocked}
-                className="w-full py-2 rounded-lg border border-[#245C45] text-[#245C45] hover:bg-[#FAFAF7] disabled:opacity-50 text-sm font-medium"
-              >
-                Save Entry
-              </button>
-            </form>
-          </section>
-        )}
-
-        <section
-          className={`${
-            permissions.canManageFinancials ? 'lg:col-span-7' : 'lg:col-span-12'
-          } bg-white rounded-xl border border-[#E5E5E0] overflow-hidden`}
-        >
+      {/* Recorded List */}
+      <section className="bg-white rounded-xl border border-[#E5E5E0] overflow-hidden">
           <div className="px-5 py-4 border-b border-[#E5E5E0]">
             <h2 className="text-base font-semibold text-[#242824]">
               Recorded Entries ({state.financialEntries.length})
@@ -470,8 +391,7 @@ export default function ShopAccountsPage() {
               })
             )}
           </div>
-        </section>
-      </div>
+      </section>
     </div>
   );
 }
