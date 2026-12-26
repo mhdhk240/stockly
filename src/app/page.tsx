@@ -8,9 +8,8 @@ export default function OverviewPage() {
   const { state, valuation } = useStockly();
   const { summary } = valuation;
 
-  const totalCreditToGet = new Decimal(summary.cashAndBank)
-    .plus(summary.receivables)
-    .plus(summary.otherAssets)
+  const totalDues = new Decimal(summary.supplierPayables)
+    .plus(summary.loansAndLiabilities)
     .toFixed(2);
 
   return (
@@ -109,15 +108,27 @@ export default function OverviewPage() {
               </span>
             </div>
             <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#5C635C]">Credit — To Get</span>
+              <span className="text-[#5C635C]">Cash &amp; Bank</span>
               <span className="font-medium tabular-nums text-emerald-700">
-                {formatINR(totalCreditToGet)}
+                {formatINR(summary.cashAndBank)}
               </span>
             </div>
             <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#5C635C]">Debit — To Pay (Liabilities &amp; Expenses)</span>
+              <span className="text-[#5C635C]">Money To Get</span>
+              <span className="font-medium tabular-nums text-emerald-700">
+                {formatINR(summary.receivables)}
+              </span>
+            </div>
+            <div className="py-2.5 flex items-center justify-between">
+              <span className="text-[#5C635C]">Dues / Liabilities</span>
               <span className="font-medium tabular-nums text-red-700">
-                {formatINR(summary.totalLiabilities)}
+                {formatINR(totalDues)}
+              </span>
+            </div>
+            <div className="py-2.5 flex items-center justify-between">
+              <span className="text-[#5C635C]">Shop Expenses</span>
+              <span className="font-medium tabular-nums text-amber-800">
+                {formatINR(summary.expenses)}
               </span>
             </div>
             <div className="pt-3 flex items-center justify-between font-semibold text-base">

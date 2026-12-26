@@ -72,6 +72,10 @@ export default function ShopAccountsPage() {
     .plus(summary.otherAssets)
     .toFixed(2);
 
+  const totalDues = new Decimal(summary.supplierPayables)
+    .plus(summary.loansAndLiabilities)
+    .toFixed(2);
+  const totalExpenses = summary.expenses;
   const totalToPay = summary.totalLiabilities;
 
   return (
@@ -236,9 +240,14 @@ export default function ShopAccountsPage() {
                   Debit — To Pay
                 </h2>
               </div>
-              <span className="text-sm font-semibold text-red-800 tabular-nums shrink-0">
-                {formatINR(totalToPay)}
-              </span>
+              <div className="text-right shrink-0">
+                <span className="text-sm font-semibold text-red-800 tabular-nums block">
+                  {formatINR(totalToPay)}
+                </span>
+                <span className="text-[11px] text-red-700 tabular-nums">
+                  Due: {formatINR(totalDues)} · Exp: {formatINR(totalExpenses)}
+                </span>
+              </div>
             </div>
 
             <form
@@ -341,10 +350,26 @@ export default function ShopAccountsPage() {
             </p>
           ) : (
             state.financialEntries.map((entry) => {
-              const isDebit =
+              const isExpense = entry.category === 'expenses';
+              const isDue =
                 entry.category === 'supplier_payables' ||
-                entry.category === 'loans_liabilities' ||
-                entry.category === 'expenses';
+                entry.category === 'loans_liabilities';
+              const isDebit = isExpense || isDue;
+
+              const badgeLabel = isExpense
+                ? 'Expense'
+                : isDue
+                ? 'Due · To Pay'
+                : entry.category === 'receivables'
+                ? 'Money To Get'
+                : 'Cash / Bank';
+
+              const badgeStyle = isExpense
+                ? 'bg-amber-50 border-amber-300 text-amber-900'
+                : isDue
+                ? 'bg-red-50 border-red-200 text-red-800'
+                : 'bg-emerald-50 border-emerald-200 text-emerald-800';
+
               return (
                 <div
                   key={entry.id}
@@ -352,13 +377,9 @@ export default function ShopAccountsPage() {
                 >
                   <div className="min-w-0">
                     <span
-                      className={`inline-block px-2 py-0.5 rounded text-[11px] font-medium border mb-1 ${
-                        isDebit
-                          ? 'bg-red-50 border-red-200 text-red-800'
-                          : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                      }`}
+                      className={`inline-block px-2 py-0.5 rounded text-[11px] font-medium border mb-1 ${badgeStyle}`}
                     >
-                      {isDebit ? 'Debit · To Pay' : 'Credit · To Get'}
+                      {badgeLabel}
                     </span>
                     <p className="text-sm font-medium text-[#242824]">{entry.description}</p>
                     <p className="text-xs text-[#5C635C] mt-0.5">{entry.entryDate}</p>
