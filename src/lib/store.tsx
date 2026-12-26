@@ -1,7 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { createInitialDemoState, StocklyState } from './demo-data';
+import { createInitialCleanState, StocklyState } from './demo-data';
 import {
   applyCorrectionDecision,
   applyProductUpsert,
@@ -19,7 +19,7 @@ import {
 } from '@/types/stockly';
 import { ValidatedImportRow } from './excel';
 
-const STORAGE_KEY = 'stockly_demo_state_v1';
+const STORAGE_KEY = 'stockly_state_v1';
 
 interface StocklyContextValue {
   state: StocklyState;
@@ -66,7 +66,7 @@ interface StocklyContextValue {
 const StocklyContext = createContext<StocklyContextValue | null>(null);
 
 export function StocklyProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<StocklyState>(() => createInitialDemoState());
+  const [state, setState] = useState<StocklyState>(() => createInitialCleanState());
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
@@ -253,7 +253,7 @@ export function StocklyProvider({ children }: { children: React.ReactNode }) {
   };
 
   const resetDemoData = () => {
-    const fresh = createInitialDemoState();
+    const fresh = createInitialCleanState();
     setState(fresh);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));

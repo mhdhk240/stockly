@@ -26,6 +26,43 @@ export interface StocklyState {
   auditLogs: AuditLogEntry[];
 }
 
+export function createInitialCleanState(): StocklyState {
+  const sessionId = 'sess-initial';
+  const sessionDate = '2026-04-01';
+
+  return {
+    isDemoMode: false,
+    currentUserId: 'user-owner',
+    session: {
+      id: sessionId,
+      shopName: 'My Retail Shop',
+      name: 'Annual Stock Count',
+      sessionDate,
+      valuationBasis: 'Purchase Cost Basis (Dated Session Snapshot)',
+      status: 'active',
+      createdAt: '2026-04-01T00:00:00.000Z',
+    },
+    members: [
+      {
+        id: 'user-owner',
+        name: 'Shop Owner',
+        email: 'owner@myshop.local',
+        role: 'owner',
+        assignedCategories: [],
+        active: true,
+      },
+    ],
+    products: [],
+    priceHistory: [],
+    snapshots: [],
+    counts: [],
+    corrections: [],
+    financialEntries: [],
+    shareholders: [],
+    auditLogs: [],
+  };
+}
+
 export function createInitialDemoState(): StocklyState {
   const sessionId = 'sess-fy26-27';
   const sessionDate = '2026-03-31';
