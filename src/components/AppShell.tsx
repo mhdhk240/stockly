@@ -52,16 +52,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener('wheel', handleWheel);
   }, []);
 
-  if (!hydrated) {
+  if (!hydrated || !roleChosen) {
     return (
-      <div className="min-h-screen bg-[#FAFAF7] flex items-center justify-center text-sm text-[#5C635C]">
-        Loading Stockly...
-      </div>
+      <>
+        <div className="fixed inset-0 z-50 bg-[#FAFAF7] overflow-y-auto">
+          {!hydrated ? (
+            <div className="min-h-screen flex items-center justify-center text-sm text-[#5C635C]">
+              Loading Stockly...
+            </div>
+          ) : (
+            <LandingGate />
+          )}
+        </div>
+        <div aria-hidden="true" className="hidden">
+          {children}
+        </div>
+      </>
     );
-  }
-
-  if (!roleChosen) {
-    return <LandingGate />;
   }
 
   const isLocked = state.session.status === 'locked';
