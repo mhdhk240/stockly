@@ -44,6 +44,8 @@ interface StocklyContextValue {
     name: string;
     category: string;
     unit: ProductUnit;
+    baseUnit?: ProductUnit | null;
+    unitsPerPack?: string | null;
     purchasePrice: string;
     sellingPrice: string;
     assignedToUserId?: string | null;

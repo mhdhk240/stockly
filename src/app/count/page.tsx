@@ -12,8 +12,9 @@ import {
   X,
 } from 'lucide-react';
 import { useStockly } from '@/lib/store';
-import { formatINR, formatQuantity } from '@/lib/currency';
-import { CountStatus } from '@/types/stockly';
+import { formatINR, formatQuantity, isValidNonNegativeNumber } from '@/lib/currency';
+import { CountStatus, formatUnitLabel } from '@/types/stockly';
+import Decimal from 'decimal.js';
 
 type FilterTab = 'assigned' | 'uncounted' | 'all' | 'needs_review';
 
@@ -31,6 +32,7 @@ export default function CountStockPage() {
   const [search, setSearch] = useState('');
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [quantityInput, setQuantityInput] = useState<string>('');
+  const [subUnitInput, setSubUnitInput] = useState<string>('');
   const [notesInput, setNotesInput] = useState<string>('');
   const [correctionReason, setCorrectionReason] = useState<string>('');
   const [feedback, setFeedback] = useState<{
@@ -100,6 +102,7 @@ export default function CountStockPage() {
     if (!selectedProduct) return;
     const cnt = countMap.get(selectedProduct.id);
     setQuantityInput(cnt?.countedQuantity ?? '');
+    setSubUnitInput('');
     setNotesInput(cnt?.notes ?? '');
     setCorrectionReason('');
   }, [selectedProductId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -255,8 +258,8 @@ export default function CountStockPage() {
               <div className="grid grid-cols-3 gap-2.5 p-3 rounded-lg bg-[#FAFAF7] border border-[#E5E5E0]">
                 <div>
                   <span className="block text-[11px] text-[#5C635C]">Unit</span>
-                  <span className="text-sm font-semibold text-[#242824] capitalize">
-                    {selectedProduct.unit}
+                  <span className="text-sm font-semibold text-[#242824]">
+                    {formatUnitLabel(selectedProduct.unit)}
                   </span>
                 </div>
                 <div>
@@ -279,7 +282,7 @@ export default function CountStockPage() {
                   htmlFor="counted-qty-input"
                   className="block text-sm font-medium text-[#242824] mb-2"
                 >
-                  Physically Counted Quantity ({selectedProduct.unit})
+                  Physically Counted Quantity ({formatUnitLabel(selectedProduct.unit)})
                 </label>
                 <input
                   id="counted-qty-input"
@@ -289,10 +292,56 @@ export default function CountStockPage() {
                   min="0"
                   disabled={isLocked}
                   value={quantityInput}
-                  onChange={(e) => setQuantityInput(e.target.value)}
+                  onChange={(e) => {
+                    setQuantityInput(e.target.value);
+                    setSubUnitInput('');
+                  }}
                   placeholder="Enter count (e.g. 24)"
                   className="w-full px-4 py-4 text-2xl font-semibold tabular-nums rounded-xl border-2 border-[#E5E5E0] bg-[#FAFAF7] text-[#242824] focus:outline-none focus:border-[#245C45] focus:bg-white"
                 />
+
+                {selectedProduct.unitsPerPack && selectedProduct.baseUnit && (
+                  <div className="mt-2.5 p-3 rounded-lg bg-[#FAFAF7] border border-[#E5E5E0] space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-[#5C635C]">
+                        Pack conversion: 1 {formatUnitLabel(selectedProduct.unit)} ={' '}
+                        <strong className="text-[#242824]">
+                          {selectedProduct.unitsPerPack} {formatUnitLabel(selectedProduct.baseUnit)}
+                        </strong>
+                      </span>
+                      {isValidNonNegativeNumber(quantityInput) && (
+                        <span className="font-semibold text-[#245C45] tabular-nums">
+                          = {new Decimal(quantityInput).mul(selectedProduct.unitsPerPack).toDecimalPlaces(3).toString()}{' '}
+                          {formatUnitLabel(selectedProduct.baseUnit)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        step="any"
+                        min="0"
+                        disabled={isLocked}
+                        value={subUnitInput}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setSubUnitInput(val);
+                          if (isValidNonNegativeNumber(val) && Number(selectedProduct.unitsPerPack) > 0) {
+                            const converted = new Decimal(val)
+                              .div(selectedProduct.unitsPerPack!)
+                              .toDecimalPlaces(3)
+                              .toString();
+                            setQuantityInput(converted);
+                          }
+                        }}
+                        placeholder={`Or enter in ${formatUnitLabel(selectedProduct.baseUnit)} to auto-convert`}
+                        className="flex-1 px-3 py-1.5 rounded-lg border border-[#E5E5E0] bg-white text-xs tabular-nums"
+                      />
+                    </div>
+                  </div>
+                )}
+
                 {selectedCount?.countedByName && (
                   <p className="text-xs text-[#5C635C] mt-1.5">
                     Last recorded by {selectedCount.countedByName}

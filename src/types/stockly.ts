@@ -1,14 +1,35 @@
 export type UserRole = 'owner' | 'supervisor' | 'counter';
 
-export type ProductUnit = 'pieces' | 'packets' | 'boxes' | 'kilograms' | 'litres';
+export type ProductUnit = string;
 
-export const PRODUCT_UNITS: { value: ProductUnit; label: string; shortLabel: string }[] = [
-  { value: 'pieces', label: 'Pieces', shortLabel: 'pcs' },
-  { value: 'packets', label: 'Packets', shortLabel: 'pkts' },
-  { value: 'boxes', label: 'Boxes', shortLabel: 'boxes' },
-  { value: 'kilograms', label: 'Kilograms', shortLabel: 'kg' },
-  { value: 'litres', label: 'Litres', shortLabel: 'L' },
+export const PRODUCT_UNITS: {
+  value: string;
+  label: string;
+  shortLabel: string;
+  usedFor?: string;
+}[] = [
+  { value: 'pieces', label: 'Piece (pc)', shortLabel: 'pc', usedFor: 'Switches, taps, bulbs, elbows' },
+  { value: 'boxes', label: 'Box', shortLabel: 'box', usedFor: 'Screws, electrical connectors, small fittings' },
+  { value: 'packets', label: 'Packet (pkt)', shortLabel: 'pkt', usedFor: 'Clips, screws, washers' },
+  { value: 'rolls', label: 'Roll', shortLabel: 'roll', usedFor: 'Insulation tape, PTFE tape, wire' },
+  { value: 'metres', label: 'Metre (m)', shortLabel: 'm', usedFor: 'Electrical wire, flexible pipes' },
+  { value: 'coils', label: 'Coil', shortLabel: 'coil', usedFor: 'Electrical wire, certain pipes' },
+  { value: 'lengths', label: 'Length', shortLabel: 'length', usedFor: 'PVC pipes, conduit pipes' },
+  { value: 'sets', label: 'Set', shortLabel: 'set', usedFor: 'Switchboards, plumbing fitting sets' },
+  { value: 'pairs', label: 'Pair', shortLabel: 'pair', usedFor: 'Gloves, paired fittings' },
+  { value: 'kilograms', label: 'Kilogram (kg)', shortLabel: 'kg', usedFor: 'Nails, screws, some metal fittings' },
+  { value: 'litres', label: 'Litre (L)', shortLabel: 'L', usedFor: 'Plumbing solvent, adhesives' },
+  { value: 'bottles', label: 'Bottle', shortLabel: 'btl', usedFor: 'PVC solvent, cleaning liquids' },
+  { value: 'bundles', label: 'Bundle', shortLabel: 'bdl', usedFor: 'Pipes, conduits, bulk materials' },
+  { value: 'bags', label: 'Bag', shortLabel: 'bag', usedFor: 'Cement, putty, construction materials' },
+  { value: 'cartons', label: 'Carton', shortLabel: 'ctn', usedFor: 'Bulbs, switches, packaged items' },
+  { value: 'sq_ft', label: 'Square foot (sq ft)', shortLabel: 'sq ft', usedFor: 'Electrical panels or materials sold by area' },
 ];
+
+export function formatUnitLabel(unit: string): string {
+  const found = PRODUCT_UNITS.find((u) => u.value === unit);
+  return found ? found.label : unit;
+}
 
 export interface ShopMember {
   id: string;
@@ -25,6 +46,8 @@ export interface Product {
   name: string;
   category: string;
   unit: ProductUnit;
+  baseUnit?: ProductUnit | null;
+  unitsPerPack?: string | null;
   purchasePrice: string; // Decimal string for exact arithmetic
   sellingPrice: string;  // Decimal string for exact arithmetic
   assignedToUserId?: string | null;
@@ -64,6 +87,8 @@ export interface SessionPriceSnapshot {
   productName: string;
   category: string;
   unit: ProductUnit;
+  baseUnit?: ProductUnit | null;
+  unitsPerPack?: string | null;
   purchasePrice: string;
   sellingPrice: string;
   snapshotDate: string;

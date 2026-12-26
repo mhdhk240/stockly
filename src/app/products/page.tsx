@@ -13,7 +13,7 @@ import {
 import { useStockly } from '@/lib/store';
 import { formatINR, formatQuantity, isValidNonNegativeNumber } from '@/lib/currency';
 import { exportRowsToExcel } from '@/lib/excel';
-import { PRODUCT_UNITS, Product, ProductUnit } from '@/types/stockly';
+import { formatUnitLabel, PRODUCT_UNITS, Product, ProductUnit } from '@/types/stockly';
 
 export default function ProductsPage() {
   const { state, permissions, valuation, upsertProduct } = useStockly();
@@ -25,8 +25,12 @@ export default function ProductsPage() {
   // Form state
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
-  const [category, setCategory] = useState('Groceries');
+  const [category, setCategory] = useState('Electrical');
   const [unit, setUnit] = useState<ProductUnit>('pieces');
+  const [isCustomUnit, setIsCustomUnit] = useState(false);
+  const [customUnit, setCustomUnit] = useState('');
+  const [baseUnit, setBaseUnit] = useState<string>('');
+  const [unitsPerPack, setUnitsPerPack] = useState<string>('');
   const [purchasePrice, setPurchasePrice] = useState('');
   const [sellingPrice, setSellingPrice] = useState('');
   const [assignedToUserId, setAssignedToUserId] = useState('');
@@ -60,8 +64,12 @@ export default function ProductsPage() {
     setEditingProduct(null);
     setCode('');
     setName('');
-    setCategory('Groceries');
+    setCategory('Electrical');
     setUnit('pieces');
+    setIsCustomUnit(false);
+    setCustomUnit('');
+    setBaseUnit('');
+    setUnitsPerPack('');
     setPurchasePrice('');
     setSellingPrice('');
     setAssignedToUserId('');
@@ -74,7 +82,12 @@ export default function ProductsPage() {
     setCode(product.code);
     setName(product.name);
     setCategory(product.category);
-    setUnit(product.unit);
+    const isStandard = PRODUCT_UNITS.some((u) => u.value === product.unit);
+    setUnit(isStandard ? product.unit : 'pieces');
+    setIsCustomUnit(!isStandard);
+    setCustomUnit(isStandard ? '' : product.unit);
+    setBaseUnit(product.baseUnit ?? '');
+    setUnitsPerPack(product.unitsPerPack ?? '');
     setPurchasePrice(product.purchasePrice);
     setSellingPrice(product.sellingPrice);
     setAssignedToUserId(product.assignedToUserId ?? '');
@@ -93,12 +106,20 @@ export default function ProductsPage() {
       return;
     }
 
+    const finalUnit = (isCustomUnit ? customUnit.trim() : unit).trim();
+    if (!finalUnit) {
+      setFormError('Please select or enter a unit.');
+      return;
+    }
+
     const res = upsertProduct({
       id: editingProduct?.id,
       code,
       name,
       category,
-      unit,
+      unit: finalUnit,
+      baseUnit: baseUnit.trim() || null,
+      unitsPerPack: unitsPerPack.trim() || null,
       purchasePrice,
       sellingPrice,
       assignedToUserId: assignedToUserId || null,
@@ -244,7 +265,14 @@ export default function ProductsPage() {
                         {product.name}
                       </td>
                       <td className="py-3 px-4 text-[#5C635C]">{product.category}</td>
-                      <td className="py-3 px-4 text-[#5C635C] capitalize">{product.unit}</td>
+                      <td className="py-3 px-4 text-[#5C635C]">
+                        <span>{formatUnitLabel(product.unit)}</span>
+                        {product.unitsPerPack && product.baseUnit && (
+                          <span className="block text-[11px] text-[#5C635C]">
+                            1 = {product.unitsPerPack} {formatUnitLabel(product.baseUnit)}
+                          </span>
+                        )}
+                      </td>
                       <td className="py-3 px-4 text-right tabular-nums text-[#242824]">
                         {formatINR(product.purchasePrice)}
                       </td>
@@ -351,8 +379,15 @@ export default function ProductsPage() {
                     Unit
                   </label>
                   <select
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value as ProductUnit)}
+                    value={isCustomUnit ? '__custom__' : unit}
+                    onChange={(e) => {
+                      if (e.target.value === '__custom__') {
+                        setIsCustomUnit(true);
+                      } else {
+                        setIsCustomUnit(false);
+                        setUnit(e.target.value);
+                      }
+                    }}
                     className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm bg-white"
                   >
                     {PRODUCT_UNITS.map((u) => (
@@ -360,7 +395,18 @@ export default function ProductsPage() {
                         {u.label}
                       </option>
                     ))}
+                    <option value="__custom__">+ Custom unit...</option>
                   </select>
+                  {isCustomUnit && (
+                    <input
+                      type="text"
+                      value={customUnit}
+                      onChange={(e) => setCustomUnit(e.target.value)}
+                      placeholder="e.g. Drum, Sheet, Spool"
+                      className="mt-2 w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                      required
+                    />
+                  )}
                 </div>
 
                 <div>
@@ -391,6 +437,46 @@ export default function ProductsPage() {
                     className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
                     required
                   />
+                </div>
+              </div>
+
+              {/* Optional Pack-to-Unit Conversion */}
+              <div className="p-3 rounded-lg bg-[#FAFAF7] border border-[#E5E5E0] space-y-2">
+                <p className="text-xs font-medium text-[#242824]">
+                  Pack-to-Unit Conversion (Optional — e.g. Wire Rolls or Pipe Lengths)
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] text-[#5C635C] mb-1">
+                      Units per {isCustomUnit ? customUnit || 'pack' : unit}
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      value={unitsPerPack}
+                      onChange={(e) => setUnitsPerPack(e.target.value)}
+                      placeholder="e.g. 90"
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#E5E5E0] bg-white text-sm tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-[#5C635C] mb-1">
+                      Base unit (e.g. metres, pieces)
+                    </label>
+                    <select
+                      value={baseUnit}
+                      onChange={(e) => setBaseUnit(e.target.value)}
+                      className="w-full px-3 py-1.5 rounded-lg border border-[#E5E5E0] bg-white text-sm"
+                    >
+                      <option value="">None</option>
+                      {PRODUCT_UNITS.map((u) => (
+                        <option key={u.value} value={u.value}>
+                          {u.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
 

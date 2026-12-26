@@ -3,6 +3,7 @@ import { formatINR } from '../currency';
 import { calculateValuation } from '../valuation';
 import {
   buildExcelBuffer,
+  normalizeUnit,
   parseSpreadsheetBuffer,
   validateImportRows,
   ColumnMapping,
@@ -80,7 +81,7 @@ describe('Excel Import Validation & Export', () => {
       { Code: 'NEW-1', Name: 'Valid Item', Category: 'Snacks', Unit: 'packets', Purchase: '20', Selling: '25' },
       { Code: 'NEW-1', Name: 'Duplicate Code', Category: 'Snacks', Unit: 'packets', Purchase: '20', Selling: '25' },
       { Code: 'NEW-2', Name: '', Category: 'Snacks', Unit: 'pieces', Purchase: '10', Selling: '15' },
-      { Code: 'NEW-3', Name: 'Bad Unit', Category: 'Snacks', Unit: 'gallons', Purchase: '10', Selling: '15' },
+      { Code: 'NEW-3', Name: 'Bad Unit', Category: 'Snacks', Unit: '???', Purchase: '10', Selling: '15' },
       { Code: 'NEW-4', Name: 'Bad Price', Category: 'Snacks', Unit: 'kg', Purchase: '-5', Selling: 'abc' },
       { Code: 'GR-101', Name: 'Rice Updated', Category: 'Groceries', Unit: 'boxes', Purchase: '1200', Selling: '1380' },
     ];
@@ -94,6 +95,22 @@ describe('Excel Import Validation & Export', () => {
     expect(result.rows[3].errors[0]).toContain('Unsupported unit');
     expect(result.rows[4].errors.length).toBeGreaterThanOrEqual(2);
     expect(result.rows[5].willUpdateExisting).toBe(true);
+  });
+
+  it('supports electrical & plumbing units, abbreviations, and custom units', () => {
+    expect(normalizeUnit('pc')).toBe('pieces');
+    expect(normalizeUnit('Roll')).toBe('rolls');
+    expect(normalizeUnit('m')).toBe('metres');
+    expect(normalizeUnit('Coil')).toBe('coils');
+    expect(normalizeUnit('Length')).toBe('lengths');
+    expect(normalizeUnit('Set')).toBe('sets');
+    expect(normalizeUnit('Pair')).toBe('pairs');
+    expect(normalizeUnit('Bottle')).toBe('bottles');
+    expect(normalizeUnit('Bundle')).toBe('bundles');
+    expect(normalizeUnit('Bag')).toBe('bags');
+    expect(normalizeUnit('Carton')).toBe('cartons');
+    expect(normalizeUnit('sq ft')).toBe('sq_ft');
+    expect(normalizeUnit('Spool')).toBe('Spool');
   });
 
   it('builds and parses an Excel buffer cleanly for report exports', () => {

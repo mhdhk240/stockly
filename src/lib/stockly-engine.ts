@@ -327,6 +327,8 @@ export function applyProductUpsert(
     name: string;
     category: string;
     unit: ProductUnit;
+    baseUnit?: ProductUnit | null;
+    unitsPerPack?: string | null;
     purchasePrice: string;
     sellingPrice: string;
     assignedToUserId?: string | null;
@@ -350,6 +352,8 @@ export function applyProductUpsert(
       name: input.name.trim(),
       category: input.category.trim() || 'General',
       unit: input.unit,
+      baseUnit: input.baseUnit?.trim() || null,
+      unitsPerPack: input.unitsPerPack?.trim() || null,
       purchasePrice: new Decimal(input.purchasePrice).toFixed(2),
       sellingPrice: new Decimal(input.sellingPrice).toFixed(2),
       assignedToUserId: input.assignedToUserId ?? existing.assignedToUserId,
@@ -401,6 +405,8 @@ export function applyProductUpsert(
     name: input.name.trim(),
     category: input.category.trim() || 'General',
     unit: input.unit,
+    baseUnit: input.baseUnit?.trim() || null,
+    unitsPerPack: input.unitsPerPack?.trim() || null,
     purchasePrice: new Decimal(input.purchasePrice).toFixed(2),
     sellingPrice: new Decimal(input.sellingPrice).toFixed(2),
     assignedToUserId: input.assignedToUserId ?? null,
@@ -416,6 +422,8 @@ export function applyProductUpsert(
     productName: newProduct.name,
     category: newProduct.category,
     unit: newProduct.unit,
+    baseUnit: newProduct.baseUnit ?? null,
+    unitsPerPack: newProduct.unitsPerPack ?? null,
     purchasePrice: newProduct.purchasePrice,
     sellingPrice: newProduct.sellingPrice,
     snapshotDate: state.session.sessionDate,

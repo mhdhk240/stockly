@@ -60,9 +60,25 @@ const UNIT_ALIASES: Record<string, ProductUnit> = {
   packs: 'packets',
   boxes: 'boxes',
   box: 'boxes',
-  carton: 'boxes',
-  cartons: 'boxes',
-  ctn: 'boxes',
+  rolls: 'rolls',
+  roll: 'rolls',
+  metres: 'metres',
+  metre: 'metres',
+  meters: 'metres',
+  meter: 'metres',
+  m: 'metres',
+  mtr: 'metres',
+  mtrs: 'metres',
+  coils: 'coils',
+  coil: 'coils',
+  lengths: 'lengths',
+  length: 'lengths',
+  len: 'lengths',
+  sets: 'sets',
+  set: 'sets',
+  pairs: 'pairs',
+  pair: 'pairs',
+  prs: 'pairs',
   kilograms: 'kilograms',
   kilogram: 'kilograms',
   kg: 'kilograms',
@@ -74,11 +90,37 @@ const UNIT_ALIASES: Record<string, ProductUnit> = {
   l: 'litres',
   ltr: 'litres',
   ltrs: 'litres',
+  bottles: 'bottles',
+  bottle: 'bottles',
+  btl: 'bottles',
+  btls: 'bottles',
+  bundles: 'bundles',
+  bundle: 'bundles',
+  bdl: 'bundles',
+  bags: 'bags',
+  bag: 'bags',
+  cartons: 'cartons',
+  carton: 'cartons',
+  ctn: 'cartons',
+  ctns: 'cartons',
+  'sq ft': 'sq_ft',
+  sqft: 'sq_ft',
+  'sq.ft': 'sq_ft',
+  sq_ft: 'sq_ft',
+  'square foot': 'sq_ft',
+  'square feet': 'sq_ft',
 };
 
 export function normalizeUnit(raw: string): ProductUnit | null {
-  const key = raw.trim().toLowerCase();
-  return UNIT_ALIASES[key] ?? null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const key = trimmed.toLowerCase();
+  if (UNIT_ALIASES[key]) return UNIT_ALIASES[key];
+  // Allow custom shop units (letters, spaces, /, -, .) up to 24 chars
+  if (/^[a-zA-Z][a-zA-Z0-9\s./-]{0,23}$/.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
 }
 
 export function parseSpreadsheetBuffer(buffer: ArrayBuffer): ParsedSpreadsheet {
