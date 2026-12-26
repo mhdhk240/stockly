@@ -187,7 +187,8 @@ export function validateImportRows(
 
   rows.forEach((row, idx) => {
     const rowNumber = idx + 2; // 1-based + header row
-    const code = mapping.code ? (row[mapping.code] ?? '').trim() : '';
+    const rawCode = mapping.code ? (row[mapping.code] ?? '').trim() : '';
+    const code = rawCode || `ITEM-${rowNumber}`;
     const name = mapping.name ? (row[mapping.name] ?? '').trim() : '';
     const category = mapping.category
       ? (row[mapping.category] ?? '').trim() || 'General'
@@ -203,17 +204,13 @@ export function validateImportRows(
     const errors: string[] = [];
     const warnings: string[] = [];
 
-    if (!code) {
-      errors.push('Missing product code');
-    }
-
     if (!name) {
       errors.push('Missing product name');
     }
 
     const normalizedCode = code.toUpperCase();
     let isDuplicateInFile = false;
-    if (normalizedCode) {
+    if (rawCode && normalizedCode) {
       if (seenCodes.has(normalizedCode)) {
         isDuplicateInFile = true;
         errors.push(`Duplicate product code in file (first seen at row ${seenCodes.get(normalizedCode)})`);

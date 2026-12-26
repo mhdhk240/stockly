@@ -97,8 +97,8 @@ export default function ProductsPage() {
 
   const handleSaveProduct = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!code.trim() || !name.trim()) {
-      setFormError('Product code and product name are required.');
+    if (!name.trim()) {
+      setFormError('Product name is required.');
       return;
     }
     if (!isValidNonNegativeNumber(purchasePrice) || !isValidNonNegativeNumber(sellingPrice)) {
@@ -112,9 +112,12 @@ export default function ProductsPage() {
       return;
     }
 
+    const finalCode =
+      code.trim() || `ITEM-${String(state.products.length + 1).padStart(3, '0')}`;
+
     const res = upsertProduct({
       id: editingProduct?.id,
-      code,
+      code: finalCode,
       name,
       category,
       unit: finalUnit,
@@ -371,18 +374,31 @@ export default function ProductsPage() {
             )}
 
             <form onSubmit={handleSaveProduct} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                  Product Name *
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. 1.5 sq mm Copper Wire Roll"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                  required
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Product Code *
+                    Product Code (Optional)
                   </label>
                   <input
                     type="text"
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    placeholder="e.g. GR-106"
+                    placeholder="Auto-generated if blank"
                     className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                    required
                   />
                 </div>
                 <div>
@@ -393,24 +409,10 @@ export default function ProductsPage() {
                     type="text"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    placeholder="e.g. Groceries"
+                    placeholder="e.g. Electrical, Plumbing"
                     className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                  Product Name *
-                </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Basmati Rice (5 kg)"
-                  className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                  required
-                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

@@ -56,7 +56,7 @@ export default function CountStockPage() {
   const [newFormError, setNewFormError] = useState('');
 
   const openQuickAdd = (prefillName = '') => {
-    setNewCode(`ITEM-${String(state.products.length + 1).padStart(3, '0')}`);
+    setNewCode('');
     setNewName(prefillName);
     setNewCategory('Electrical');
     setNewUnit('pieces');
@@ -73,10 +73,12 @@ export default function CountStockPage() {
     e.preventDefault();
     setNewFormError('');
     const finalUnit = (newIsCustomUnit ? newCustomUnit.trim() : newUnit).trim();
-    if (!newCode.trim() || !newName.trim() || !finalUnit) {
-      setNewFormError('Product code, name, and unit are required.');
+    if (!newName.trim() || !finalUnit) {
+      setNewFormError('Product name and unit are required.');
       return;
     }
+    const finalCode =
+      newCode.trim() || `ITEM-${String(state.products.length + 1).padStart(3, '0')}`;
     const purchase = newPurchasePrice.trim() === '' && !permissions.canManageProducts ? '0' : newPurchasePrice;
     const selling = newSellingPrice.trim() === '' && !permissions.canManageProducts ? '0' : newSellingPrice;
 
@@ -90,7 +92,7 @@ export default function CountStockPage() {
     }
 
     const res = upsertProduct({
-      code: newCode,
+      code: finalCode,
       name: newName,
       category: newCategory,
       unit: finalUnit,
@@ -695,17 +697,31 @@ export default function CountStockPage() {
             )}
 
             <form onSubmit={handleQuickAddSubmit} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                  Product Name *
+                </label>
+                <input
+                  type="text"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. 1.5 sq mm Copper Wire Roll"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                  required
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Product Code *
+                    Product Code (Optional)
                   </label>
                   <input
                     type="text"
                     value={newCode}
                     onChange={(e) => setNewCode(e.target.value)}
+                    placeholder="Auto-generated if blank"
                     className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                    required
                   />
                 </div>
                 <div>
@@ -720,20 +736,6 @@ export default function CountStockPage() {
                     className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                  Product Name *
-                </label>
-                <input
-                  type="text"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="e.g. 1.5 sq mm Copper Wire Roll"
-                  className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                  required
-                />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

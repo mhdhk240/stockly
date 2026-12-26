@@ -22,10 +22,10 @@ import {
 import { formatINR } from '@/lib/currency';
 
 const FIELD_LABELS: { key: StocklyImportField; label: string; required: boolean }[] = [
-  { key: 'code', label: 'Product Code', required: true },
   { key: 'name', label: 'Product Name', required: true },
+  { key: 'code', label: 'Product Code (Optional)', required: false },
   { key: 'category', label: 'Category', required: false },
-  { key: 'unit', label: 'Unit (pieces, packets, boxes, kilograms, litres)', required: false },
+  { key: 'unit', label: 'Unit', required: false },
   { key: 'purchasePrice', label: 'Purchase Price', required: true },
   { key: 'sellingPrice', label: 'Selling Price', required: true },
 ];
