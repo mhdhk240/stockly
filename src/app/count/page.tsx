@@ -10,10 +10,11 @@ import {
   Lock,
   Check,
   X,
+  Plus,
 } from 'lucide-react';
 import { useStockly } from '@/lib/store';
 import { formatINR, formatQuantity, isValidNonNegativeNumber } from '@/lib/currency';
-import { CountStatus, formatUnitLabel } from '@/types/stockly';
+import { CountStatus, formatUnitLabel, PRODUCT_UNITS } from '@/types/stockly';
 import Decimal from 'decimal.js';
 
 type FilterTab = 'assigned' | 'uncounted' | 'all' | 'needs_review';
@@ -26,6 +27,7 @@ export default function CountStockPage() {
     valuation,
     submitCount,
     decideCorrection,
+    upsertProduct,
   } = useStockly();
 
   const [filterTab, setFilterTab] = useState<FilterTab>('assigned');
@@ -39,6 +41,76 @@ export default function CountStockPage() {
     type: 'success' | 'warning' | 'error';
     message: string;
   } | null>(null);
+
+  // Quick Add New Product while counting
+  const [addModalOpen, setAddModalOpen] = useState(false);
+  const [newCode, setNewCode] = useState('');
+  const [newName, setNewName] = useState('');
+  const [newCategory, setNewCategory] = useState('Electrical');
+  const [newUnit, setNewUnit] = useState('pieces');
+  const [newIsCustomUnit, setNewIsCustomUnit] = useState(false);
+  const [newCustomUnit, setNewCustomUnit] = useState('');
+  const [newPurchasePrice, setNewPurchasePrice] = useState('');
+  const [newSellingPrice, setNewSellingPrice] = useState('');
+  const [newInitialQty, setNewInitialQty] = useState('');
+  const [newFormError, setNewFormError] = useState('');
+
+  const openQuickAdd = (prefillName = '') => {
+    setNewCode(`ITEM-${String(state.products.length + 1).padStart(3, '0')}`);
+    setNewName(prefillName);
+    setNewCategory('Electrical');
+    setNewUnit('pieces');
+    setNewIsCustomUnit(false);
+    setNewCustomUnit('');
+    setNewPurchasePrice('');
+    setNewSellingPrice('');
+    setNewInitialQty('');
+    setNewFormError('');
+    setAddModalOpen(true);
+  };
+
+  const handleQuickAddSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setNewFormError('');
+    const finalUnit = (newIsCustomUnit ? newCustomUnit.trim() : newUnit).trim();
+    if (!newCode.trim() || !newName.trim() || !finalUnit) {
+      setNewFormError('Product code, name, and unit are required.');
+      return;
+    }
+    if (!isValidNonNegativeNumber(newPurchasePrice) || !isValidNonNegativeNumber(newSellingPrice)) {
+      setNewFormError('Please enter valid non-negative purchase and selling prices.');
+      return;
+    }
+    if (newInitialQty.trim() !== '' && !isValidNonNegativeNumber(newInitialQty)) {
+      setNewFormError('Counted quantity must be a valid non-negative number.');
+      return;
+    }
+
+    const res = upsertProduct({
+      code: newCode,
+      name: newName,
+      category: newCategory,
+      unit: finalUnit,
+      purchasePrice: newPurchasePrice,
+      sellingPrice: newSellingPrice,
+      assignedToUserId: currentUser.id,
+      initialQuantity: newInitialQty.trim() || undefined,
+    });
+
+    if (!res.ok) {
+      setNewFormError(res.error ?? 'Could not add product.');
+      return;
+    }
+
+    setAddModalOpen(false);
+    setSearch('');
+    setFeedback({
+      type: 'success',
+      message: newInitialQty.trim()
+        ? `Added "${newName.trim()}" and saved count: ${newInitialQty.trim()} ${formatUnitLabel(finalUnit)}.`
+        : `Added "${newName.trim()}". You can now enter its count.`,
+    });
+  };
 
   const countMap = useMemo(
     () => new Map(state.counts.map((c) => [c.productId, c])),
@@ -466,15 +538,27 @@ export default function CountStockPage() {
 
           {/* Filter & Search Queue */}
           <div className="bg-white rounded-xl border border-[#E5E5E0] p-4 space-y-3">
-            <div className="relative">
-              <Search className="w-4 h-4 text-[#5C635C] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search product name or code..."
-                className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E5E5E0] bg-[#FAFAF7] text-sm focus:outline-none focus:ring-2 focus:ring-[#245C45]"
-              />
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Search className="w-4 h-4 text-[#5C635C] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search product name or code..."
+                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E5E5E0] bg-[#FAFAF7] text-sm focus:outline-none focus:ring-2 focus:ring-[#245C45]"
+                />
+              </div>
+              {permissions.canManageProducts && !isLocked && (
+                <button
+                  type="button"
+                  onClick={() => openQuickAdd(search.trim())}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#245C45] hover:bg-[#1D4B38] text-white text-xs font-medium shrink-0"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>New Product</span>
+                </button>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -503,8 +587,22 @@ export default function CountStockPage() {
 
             <ul className="divide-y divide-[#E5E5E0] max-h-[420px] overflow-y-auto">
               {filteredList.length === 0 ? (
-                <li className="py-8 text-center text-sm text-[#5C635C]">
-                  No products in this view.
+                <li className="py-8 text-center text-sm text-[#5C635C] space-y-3">
+                  <p>No products in this view.</p>
+                  {permissions.canManageProducts && !isLocked && (
+                    <button
+                      type="button"
+                      onClick={() => openQuickAdd(search.trim())}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#245C45] text-[#245C45] hover:bg-[#FAFAF7] text-xs font-medium"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>
+                        {search.trim()
+                          ? `Add "${search.trim()}" as New Product`
+                          : 'Add New Product'}
+                      </span>
+                    </button>
+                  )}
                 </li>
               ) : (
                 filteredList.map((product) => {
@@ -546,6 +644,175 @@ export default function CountStockPage() {
           </div>
         </section>
       </div>
+
+      {/* Quick Add New Product Modal */}
+      {addModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-[#E5E5E0] w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-[#242824]">
+                Add New Product While Counting
+              </h2>
+              <button
+                type="button"
+                onClick={() => setAddModalOpen(false)}
+                className="p-1 rounded-lg text-[#5C635C] hover:bg-[#FAFAF7]"
+                aria-label="Close modal"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {newFormError && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+                {newFormError}
+              </div>
+            )}
+
+            <form onSubmit={handleQuickAddSubmit} className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                    Product Code *
+                  </label>
+                  <input
+                    type="text"
+                    value={newCode}
+                    onChange={(e) => setNewCode(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                    Category
+                  </label>
+                  <input
+                    type="text"
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    placeholder="e.g. Electrical, Plumbing"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                  Product Name *
+                </label>
+                <input
+                  type="text"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="e.g. 1.5 sq mm Copper Wire Roll"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                    Unit
+                  </label>
+                  <select
+                    value={newIsCustomUnit ? '__custom__' : newUnit}
+                    onChange={(e) => {
+                      if (e.target.value === '__custom__') {
+                        setNewIsCustomUnit(true);
+                      } else {
+                        setNewIsCustomUnit(false);
+                        setNewUnit(e.target.value);
+                      }
+                    }}
+                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm bg-white"
+                  >
+                    {PRODUCT_UNITS.map((u) => (
+                      <option key={u.value} value={u.value}>
+                        {u.label}
+                      </option>
+                    ))}
+                    <option value="__custom__">+ Custom unit...</option>
+                  </select>
+                  {newIsCustomUnit && (
+                    <input
+                      type="text"
+                      value={newCustomUnit}
+                      onChange={(e) => setNewCustomUnit(e.target.value)}
+                      placeholder="Custom unit"
+                      className="mt-2 w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                      required
+                    />
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                    Purchase Price (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={newPurchasePrice}
+                    onChange={(e) => setNewPurchasePrice(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                    Selling Price (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={newSellingPrice}
+                    onChange={(e) => setNewSellingPrice(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#242824] mb-1">
+                  Counted Quantity Now (Optional)
+                </label>
+                <input
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  value={newInitialQty}
+                  onChange={(e) => setNewInitialQty(e.target.value)}
+                  placeholder="Leave blank to count after adding, or enter quantity now"
+                  className="w-full px-3 py-2.5 rounded-lg border border-[#E5E5E0] bg-[#FAFAF7] text-base font-semibold tabular-nums"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setAddModalOpen(false)}
+                  className="px-4 py-2 rounded-lg border border-[#E5E5E0] text-sm font-medium text-[#242824]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-[#245C45] hover:bg-[#1D4B38] text-white text-sm font-medium"
+                >
+                  {newInitialQty.trim() ? 'Add Product & Save Count' : 'Add Product'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

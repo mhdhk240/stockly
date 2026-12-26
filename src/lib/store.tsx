@@ -49,6 +49,7 @@ interface StocklyContextValue {
     purchasePrice: string;
     sellingPrice: string;
     assignedToUserId?: string | null;
+    initialQuantity?: string;
   }) => { ok: boolean; error?: string };
   importValidatedProducts: (rows: ValidatedImportRow[]) => { importedCount: number; updatedCount: number };
   addFinancialEntry: (entry: {
@@ -144,10 +145,26 @@ export function StocklyProvider({ children }: { children: React.ReactNode }) {
 
   const upsertProduct: StocklyContextValue['upsertProduct'] = (input) => {
     const res = applyProductUpsert(state, input);
-    if (res.ok) {
-      setState(res.state);
+    if (!res.ok) {
+      return { ok: false, error: res.error };
     }
-    return { ok: res.ok, error: res.error };
+    let nextState = res.state;
+    if (input.initialQuantity !== undefined && input.initialQuantity.trim() !== '') {
+      const createdOrUpdated = nextState.products.find(
+        (p) => p.code.toUpperCase() === input.code.trim().toUpperCase()
+      );
+      if (createdOrUpdated) {
+        const countRes = applyStockCount(nextState, {
+          productId: createdOrUpdated.id,
+          quantity: input.initialQuantity,
+        });
+        if (countRes.ok) {
+          nextState = countRes.state;
+        }
+      }
+    }
+    setState(nextState);
+    return { ok: true };
   };
 
   const importValidatedProducts: StocklyContextValue['importValidatedProducts'] = (rows) => {
