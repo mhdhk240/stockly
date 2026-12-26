@@ -2,24 +2,30 @@
 
 import { useStockly } from '@/lib/store';
 import { formatINR } from '@/lib/currency';
+import Decimal from 'decimal.js';
 
 export default function OverviewPage() {
   const { state, valuation } = useStockly();
   const { summary } = valuation;
 
+  const totalCreditToGet = new Decimal(summary.cashAndBank)
+    .plus(summary.receivables)
+    .plus(summary.otherAssets)
+    .toFixed(2);
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div>
+      <div className="border-b border-[#E5E5E0] pb-4">
         <h1 className="text-2xl font-semibold tracking-tight text-[#242824]">
           Shop Overview
         </h1>
         <p className="text-sm text-[#5C635C] mt-1">
-          {state.session.name} · Session date {state.session.sessionDate}
+          {state.session.shopName} · {state.session.name} ({state.session.sessionDate})
         </p>
       </div>
 
-      {/* Four Key Metrics */}
+      {/* Four Key Stock Metrics */}
       <section aria-label="Key stock metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl border border-[#E5E5E0] p-5">
           <p className="text-xs font-medium text-[#5C635C]">
@@ -29,7 +35,7 @@ export default function OverviewPage() {
             {formatINR(summary.stockPurchaseValue)}
           </p>
           <p className="text-xs text-[#5C635C] mt-1.5">
-            Based on counted quantities
+            Quantity × purchase cost
           </p>
         </div>
 
@@ -41,7 +47,7 @@ export default function OverviewPage() {
             {formatINR(summary.estimatedSellingValue)}
           </p>
           <p className="text-xs text-[#5C635C] mt-1.5">
-            Before expenses &amp; adjustments
+            Quantity × selling price
           </p>
         </div>
 
@@ -73,8 +79,8 @@ export default function OverviewPage() {
       </section>
 
       {/* Progress Indicator */}
-      <section className="bg-white rounded-xl border border-[#E5E5E0] p-5">
-        <div className="flex items-center justify-between gap-2 mb-2.5">
+      <section className="bg-white rounded-xl border border-[#E5E5E0] p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold text-[#242824]">
               Counting Progress
@@ -83,7 +89,7 @@ export default function OverviewPage() {
               {summary.countedProducts} of {summary.totalProducts} products counted
             </p>
           </div>
-          <span className="text-lg font-semibold text-[#245C45] tabular-nums">
+          <span className="text-xl font-semibold text-[#245C45] tabular-nums">
             {summary.completionPercent}%
           </span>
         </div>
@@ -94,6 +100,105 @@ export default function OverviewPage() {
           />
         </div>
       </section>
+
+      {/* Structured 2-Column Summary: Financial Overview & Session Details */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Financial Overview */}
+        <section className="bg-white rounded-xl border border-[#E5E5E0] p-5 space-y-4">
+          <div>
+            <h2 className="text-base font-semibold text-[#242824]">
+              Financial Overview
+            </h2>
+            <p className="text-xs text-[#5C635C] mt-0.5">
+              High-level summary of stock and shop accounts
+            </p>
+          </div>
+
+          <div className="divide-y divide-[#E5E5E0] text-sm">
+            <div className="py-2.5 flex items-center justify-between">
+              <span className="text-[#5C635C]">Stock Value (Purchase Cost)</span>
+              <span className="font-medium tabular-nums text-[#242824]">
+                {formatINR(summary.stockPurchaseValue)}
+              </span>
+            </div>
+            <div className="py-2.5 flex items-center justify-between">
+              <span className="text-[#5C635C]">Estimated Selling Value</span>
+              <span className="font-medium tabular-nums text-[#245C45]">
+                {formatINR(summary.estimatedSellingValue)}
+              </span>
+            </div>
+            <div className="py-2.5 flex items-center justify-between">
+              <span className="text-[#5C635C]">Credit — To Get</span>
+              <span className="font-medium tabular-nums text-emerald-700">
+                {formatINR(totalCreditToGet)}
+              </span>
+            </div>
+            <div className="py-2.5 flex items-center justify-between">
+              <span className="text-[#5C635C]">Debit — To Pay (Liabilities &amp; Expenses)</span>
+              <span className="font-medium tabular-nums text-red-700">
+                {formatINR(summary.totalLiabilities)}
+              </span>
+            </div>
+            <div className="pt-3 flex items-center justify-between font-semibold text-base">
+              <span className="text-[#242824]">Net Financial Position</span>
+              <span className="tabular-nums text-[#242824]">
+                {formatINR(summary.netBusinessAssets)}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        {/* Shop & Session Summary */}
+        <section className="bg-white rounded-xl border border-[#E5E5E0] p-5 space-y-4">
+          <div>
+            <h2 className="text-base font-semibold text-[#242824]">
+              Session Summary
+            </h2>
+            <p className="text-xs text-[#5C635C] mt-0.5">
+              Current stock-taking status and shop details
+            </p>
+          </div>
+
+          <div className="divide-y divide-[#E5E5E0] text-sm">
+            <div className="py-2.5 flex items-center justify-between gap-4">
+              <span className="text-[#5C635C]">Shop Name</span>
+              <span className="font-medium text-[#242824] text-right">
+                {state.session.shopName}
+              </span>
+            </div>
+            <div className="py-2.5 flex items-center justify-between gap-4">
+              <span className="text-[#5C635C]">Session</span>
+              <span className="font-medium text-[#242824] text-right">
+                {state.session.name}
+              </span>
+            </div>
+            <div className="py-2.5 flex items-center justify-between gap-4">
+              <span className="text-[#5C635C]">Session Date</span>
+              <span className="font-medium tabular-nums text-[#242824]">
+                {state.session.sessionDate}
+              </span>
+            </div>
+            <div className="py-2.5 flex items-center justify-between gap-4">
+              <span className="text-[#5C635C]">Status</span>
+              <span
+                className={`px-2.5 py-0.5 rounded text-xs font-medium border ${
+                  state.session.status === 'locked'
+                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    : 'bg-[#FAFAF7] text-[#242824] border-[#E5E5E0]'
+                }`}
+              >
+                {state.session.status === 'locked' ? 'Finalized & Locked' : 'In Progress'}
+              </span>
+            </div>
+            <div className="py-2.5 flex items-center justify-between gap-4">
+              <span className="text-[#5C635C]">Team Members</span>
+              <span className="font-medium tabular-nums text-[#242824]">
+                {state.members.filter((m) => m.active).length} active
+              </span>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
