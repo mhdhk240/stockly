@@ -14,6 +14,7 @@ export default function ShopAccountsPage() {
   // Green Box: Credit / To Get (Cash in hand, Bank, Money to get)
   const [creditName, setCreditName] = useState('');
   const [creditAmount, setCreditAmount] = useState('');
+  const [creditType, setCreditType] = useState<'cash' | 'receivables'>('cash');
 
   // Red Box: Debit / To Pay (Liabilities, Supplier dues, Expenses)
   const [debitName, setDebitName] = useState('');
@@ -139,12 +140,12 @@ export default function ShopAccountsPage() {
 
       {/* Two Simple Boxes: Green (To Get / Credit) & Red (To Pay / Debit) */}
       {permissions.canManageFinancials && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
           {/* GREEN BOX: Credit / To Get */}
-          <section className="bg-emerald-50/40 rounded-xl border-2 border-emerald-300 p-5 space-y-4">
+          <section className="bg-emerald-50/40 rounded-xl border-2 border-emerald-300 p-5 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
                   <ArrowDownLeft className="w-4 h-4" />
                 </div>
                 <div>
@@ -156,7 +157,7 @@ export default function ShopAccountsPage() {
                   </p>
                 </div>
               </div>
-              <span className="text-sm font-semibold text-emerald-800 tabular-nums">
+              <span className="text-sm font-semibold text-emerald-800 tabular-nums shrink-0">
                 {formatINR(totalToGet)}
               </span>
             </div>
@@ -164,13 +165,38 @@ export default function ShopAccountsPage() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (saveEntry('receivables', creditName, creditAmount)) {
+                if (saveEntry(creditType, creditName, creditAmount)) {
                   setCreditName('');
                   setCreditAmount('');
                 }
               }}
-              className="space-y-3"
+              className="flex-1 flex flex-col gap-3"
             >
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCreditType('cash')}
+                  className={`py-1.5 px-2.5 rounded-lg text-xs font-medium border ${
+                    creditType === 'cash'
+                      ? 'bg-emerald-700 text-white border-emerald-700'
+                      : 'bg-white text-emerald-900 border-emerald-200'
+                  }`}
+                >
+                  Cash / Bank
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCreditType('receivables')}
+                  className={`py-1.5 px-2.5 rounded-lg text-xs font-medium border ${
+                    creditType === 'receivables'
+                      ? 'bg-emerald-700 text-white border-emerald-700'
+                      : 'bg-white text-emerald-900 border-emerald-200'
+                  }`}
+                >
+                  Money To Get
+                </button>
+              </div>
+
               <div>
                 <label className="block text-xs font-medium text-emerald-950 mb-1">
                   Name
@@ -180,7 +206,11 @@ export default function ShopAccountsPage() {
                   disabled={isLocked}
                   value={creditName}
                   onChange={(e) => setCreditName(e.target.value)}
-                  placeholder="e.g. Cash in Hand, Bank, Customer Total"
+                  placeholder={
+                    creditType === 'cash'
+                      ? 'e.g. Cash in Hand, Bank Balance'
+                      : 'e.g. Customer Credit Total'
+                  }
                   className="w-full px-3 py-2.5 rounded-lg border border-emerald-200 bg-white text-sm text-[#242824]"
                   required
                 />
@@ -207,7 +237,7 @@ export default function ShopAccountsPage() {
               <button
                 type="submit"
                 disabled={isLocked}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-medium"
+                className="mt-auto w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white text-sm font-medium"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add to Credit (To Get)</span>
@@ -216,10 +246,10 @@ export default function ShopAccountsPage() {
           </section>
 
           {/* RED BOX: Debit / To Pay */}
-          <section className="bg-red-50/40 rounded-xl border-2 border-red-300 p-5 space-y-4">
+          <section className="bg-red-50/40 rounded-xl border-2 border-red-300 p-5 flex flex-col gap-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-red-600 text-white flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-red-600 text-white flex items-center justify-center shrink-0">
                   <ArrowUpRight className="w-4 h-4" />
                 </div>
                 <div>
@@ -231,7 +261,7 @@ export default function ShopAccountsPage() {
                   </p>
                 </div>
               </div>
-              <span className="text-sm font-semibold text-red-800 tabular-nums">
+              <span className="text-sm font-semibold text-red-800 tabular-nums shrink-0">
                 {formatINR(totalToPay)}
               </span>
             </div>
@@ -244,7 +274,7 @@ export default function ShopAccountsPage() {
                   setDebitAmount('');
                 }
               }}
-              className="space-y-3"
+              className="flex-1 flex flex-col gap-3"
             >
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -311,7 +341,7 @@ export default function ShopAccountsPage() {
               <button
                 type="submit"
                 disabled={isLocked}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white text-sm font-medium"
+                className="mt-auto w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-lg bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white text-sm font-medium"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add to Debit (To Pay)</span>
