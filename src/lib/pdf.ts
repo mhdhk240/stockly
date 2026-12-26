@@ -94,7 +94,6 @@ export function exportReportToPDF(params: {
         ['Estimated Gross Margin (Before Expenses)', formatINR(summary.estimatedGrossMargin)],
         ['Cash & Bank Balances', formatINR(summary.cashAndBank)],
         ['Other Business Assets', formatINR(summary.otherAssets)],
-        ['Financial Adjustments', formatINR(summary.adjustments)],
         ['Customer Receivables', formatINR(summary.receivables)],
         ['Supplier Payables (Less)', formatINR(summary.supplierPayables)],
         ['Loans & Other Liabilities (Less)', formatINR(summary.loansAndLiabilities)],

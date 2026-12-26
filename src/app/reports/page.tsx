@@ -328,7 +328,6 @@ export default function ReportsPage() {
                 { label: 'Inventory Valuation (Purchase Cost Basis)', value: summary.stockPurchaseValue },
                 { label: 'Cash & Bank Balances', value: summary.cashAndBank },
                 { label: 'Other Business Assets', value: summary.otherAssets },
-                { label: 'Financial Adjustments', value: summary.adjustments },
                 { label: 'Customer Receivables', value: summary.receivables },
                 { label: 'Supplier Payables (Less)', value: `-${summary.supplierPayables}` },
                 { label: 'Loans & Other Liabilities (Less)', value: `-${summary.loansAndLiabilities}` },
