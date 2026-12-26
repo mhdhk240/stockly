@@ -74,10 +74,13 @@ export default function ReportsPage() {
           const share = new Decimal(summary.netBusinessAssets)
             .mul(new Decimal(s.ownershipPercent).div(100))
             .toDecimalPlaces(2);
+          const zakat = Decimal.max(0, share).mul('0.025').toDecimalPlaces(2);
           return {
             Shareholder: s.name,
+            Phone: s.phone ?? '',
             'Ownership %': Number(s.ownershipPercent),
             'Share of Net Assets': Number(share.toFixed(2)),
+            'Zakat (2.5%)': Number(zakat.toFixed(2)),
             'Approved Distribution': Number(s.approvedDistribution),
             Status: isDraft ? 'Draft' : 'Final Approved',
           };
@@ -386,6 +389,7 @@ export default function ReportsPage() {
                       <th className="py-3 px-4">Shareholder</th>
                       <th className="py-3 px-4 text-right">Ownership %</th>
                       <th className="py-3 px-4 text-right">Share of Net Assets</th>
+                      <th className="py-3 px-4 text-right">Zakat (2.5%)</th>
                       <th className="py-3 px-4 text-right">Approved Distribution</th>
                     </tr>
                   </thead>
@@ -394,6 +398,7 @@ export default function ReportsPage() {
                       const netShare = new Decimal(summary.netBusinessAssets)
                         .mul(new Decimal(s.ownershipPercent).div(100))
                         .toDecimalPlaces(2);
+                      const zakat = Decimal.max(0, netShare).mul('0.025').toDecimalPlaces(2);
                       return (
                         <tr key={s.id}>
                           <td className="py-3 px-4 font-medium">{s.name}</td>
@@ -403,7 +408,10 @@ export default function ReportsPage() {
                           <td className="py-3 px-4 text-right font-semibold tabular-nums">
                             {formatINR(netShare)}
                           </td>
-                          <td className="py-3 px-4 text-right tabular-nums text-[#245C45]">
+                          <td className="py-3 px-4 text-right font-semibold tabular-nums text-[#245C45]">
+                            {formatINR(zakat)}
+                          </td>
+                          <td className="py-3 px-4 text-right tabular-nums text-[#242824]">
                             {formatINR(s.approvedDistribution)}
                           </td>
                         </tr>

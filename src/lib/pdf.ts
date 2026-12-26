@@ -105,14 +105,17 @@ export function exportReportToPDF(params: {
   } else {
     autoTable(doc, {
       startY: 47,
-      head: [['Shareholder', 'Ownership %', 'Share of Net Assets', 'Approved Distribution']],
+      head: [['Shareholder', 'Ownership %', 'Share of Net Assets', 'Zakat (2.5%)', 'Approved Distribution']],
       body: shareholders.map((s) => {
         const sharePct = parseFloat(s.ownershipPercent) / 100;
+        const netShareNum = Math.max(0, parseFloat(summary.netBusinessAssets) * sharePct);
         const netShare = (parseFloat(summary.netBusinessAssets) * sharePct).toFixed(2);
+        const zakat = (netShareNum * 0.025).toFixed(2);
         return [
           s.name,
           `${s.ownershipPercent}%`,
           formatINR(netShare),
+          formatINR(zakat),
           formatINR(s.approvedDistribution),
         ];
       }),

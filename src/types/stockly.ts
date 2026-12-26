@@ -209,6 +209,10 @@ export interface FinancialEntry {
 export interface Shareholder {
   id: string;
   name: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  idNumber?: string;
   ownershipPercent: string; // Decimal string, e.g. "50.00"
   approvedDistribution: string; // Decimal string, e.g. "0.00"
   notes?: string;

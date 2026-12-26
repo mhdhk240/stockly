@@ -10,6 +10,7 @@ import {
   Wallet,
   FileBarChart,
   Settings,
+  Users,
   MoreHorizontal,
   X,
   Lock,
@@ -25,6 +26,7 @@ const DESKTOP_NAV = [
   { href: '/count', label: 'Count Stock', icon: ClipboardCheck },
   { href: '/products', label: 'Products', icon: Package },
   { href: '/accounts', label: 'Shop Accounts', icon: Wallet },
+  { href: '/shareholders', label: 'Shareholders', icon: Users },
   { href: '/reports', label: 'Reports', icon: FileBarChart },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
@@ -73,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isLocked = state.session.status === 'locked';
   const visibleDesktopNav = DESKTOP_NAV.filter((item) => {
-    if (item.href === '/accounts' || item.href === '/reports') {
+    if (item.href === '/accounts' || item.href === '/shareholders' || item.href === '/reports') {
       return permissions.canViewFinancials;
     }
     if (item.href === '/settings') {
@@ -242,7 +244,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             type="button"
             onClick={() => setMoreOpen(true)}
             className={`flex flex-col items-center justify-center py-2.5 text-[11px] font-medium ${
-              ['/accounts', '/reports', '/settings'].some((p) => pathname.startsWith(p))
+              ['/accounts', '/shareholders', '/reports', '/settings'].some((p) => pathname.startsWith(p))
                 ? 'text-[#245C45]'
                 : 'text-[#5C635C]'
             }`}
@@ -270,6 +272,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             {[
               { href: '/accounts', label: 'Shop Accounts', icon: Wallet },
+              { href: '/shareholders', label: 'Shareholders', icon: Users },
               { href: '/reports', label: 'Reports', icon: FileBarChart },
               { href: '/settings', label: 'Settings', icon: Settings },
             ].map((item) => {
