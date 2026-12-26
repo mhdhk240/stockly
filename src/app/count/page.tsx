@@ -72,15 +72,24 @@ export default function CountStockPage() {
   const handleQuickAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setNewFormError('');
-    const finalUnit = (newIsCustomUnit ? newCustomUnit.trim() : newUnit).trim();
+
+    const isCounterOnly = !permissions.canManageProducts;
+    const finalUnit = isCounterOnly
+      ? 'pieces'
+      : (newIsCustomUnit ? newCustomUnit.trim() : newUnit).trim();
+
     if (!newName.trim() || !finalUnit) {
-      setNewFormError('Product name and unit are required.');
+      setNewFormError('Product name is required.');
       return;
     }
-    const finalCode =
-      newCode.trim() || `ITEM-${String(state.products.length + 1).padStart(3, '0')}`;
-    const purchase = newPurchasePrice.trim() === '' && !permissions.canManageProducts ? '0' : newPurchasePrice;
-    const selling = newSellingPrice.trim() === '' && !permissions.canManageProducts ? '0' : newSellingPrice;
+
+    if (isCounterOnly && !isValidNonNegativeNumber(newInitialQty)) {
+      setNewFormError('Please enter the counted quantity.');
+      return;
+    }
+
+    const purchase = isCounterOnly ? '0' : newPurchasePrice;
+    const selling = isCounterOnly ? '0' : newSellingPrice;
 
     if (!isValidNonNegativeNumber(purchase) || !isValidNonNegativeNumber(selling)) {
       setNewFormError('Please enter valid non-negative purchase and selling prices.');
@@ -91,10 +100,13 @@ export default function CountStockPage() {
       return;
     }
 
+    const finalCode =
+      newCode.trim() || `ITEM-${String(state.products.length + 1).padStart(3, '0')}`;
+
     const res = upsertProduct({
       code: finalCode,
       name: newName,
-      category: newCategory,
+      category: isCounterOnly ? 'New (From Count)' : newCategory,
       unit: finalUnit,
       purchasePrice: purchase,
       sellingPrice: selling,
@@ -111,7 +123,9 @@ export default function CountStockPage() {
     setSearch('');
     setFeedback({
       type: 'success',
-      message: newInitialQty.trim()
+      message: isCounterOnly
+        ? `Sent "${newName.trim()}" (${newInitialQty.trim()}) to Admin for details.`
+        : newInitialQty.trim()
         ? `Added "${newName.trim()}" and saved count: ${newInitialQty.trim()} ${formatUnitLabel(finalUnit)}.`
         : `Added "${newName.trim()}". You can now enter its count.`,
     });
@@ -711,105 +725,109 @@ export default function CountStockPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Product Code (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={newCode}
-                    onChange={(e) => setNewCode(e.target.value)}
-                    placeholder="Auto-generated if blank"
-                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Category
-                  </label>
-                  <input
-                    type="text"
-                    value={newCategory}
-                    onChange={(e) => setNewCategory(e.target.value)}
-                    placeholder="e.g. Electrical, Plumbing"
-                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                  />
-                </div>
-              </div>
+              {permissions.canManageProducts && (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                        Product Code (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={newCode}
+                        onChange={(e) => setNewCode(e.target.value)}
+                        placeholder="Auto-generated if blank"
+                        className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                        Category
+                      </label>
+                      <input
+                        type="text"
+                        value={newCategory}
+                        onChange={(e) => setNewCategory(e.target.value)}
+                        placeholder="e.g. Electrical, Plumbing"
+                        className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                      />
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Unit
-                  </label>
-                  <select
-                    value={newIsCustomUnit ? '__custom__' : newUnit}
-                    onChange={(e) => {
-                      if (e.target.value === '__custom__') {
-                        setNewIsCustomUnit(true);
-                      } else {
-                        setNewIsCustomUnit(false);
-                        setNewUnit(e.target.value);
-                      }
-                    }}
-                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm bg-white"
-                  >
-                    {PRODUCT_UNITS.map((u) => (
-                      <option key={u.value} value={u.value}>
-                        {u.label}
-                      </option>
-                    ))}
-                    <option value="__custom__">+ Custom unit...</option>
-                  </select>
-                  {newIsCustomUnit && (
-                    <input
-                      type="text"
-                      value={newCustomUnit}
-                      onChange={(e) => setNewCustomUnit(e.target.value)}
-                      placeholder="Custom unit"
-                      className="mt-2 w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                      required
-                    />
-                  )}
-                </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                        Unit
+                      </label>
+                      <select
+                        value={newIsCustomUnit ? '__custom__' : newUnit}
+                        onChange={(e) => {
+                          if (e.target.value === '__custom__') {
+                            setNewIsCustomUnit(true);
+                          } else {
+                            setNewIsCustomUnit(false);
+                            setNewUnit(e.target.value);
+                          }
+                        }}
+                        className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm bg-white"
+                      >
+                        {PRODUCT_UNITS.map((u) => (
+                          <option key={u.value} value={u.value}>
+                            {u.label}
+                          </option>
+                        ))}
+                        <option value="__custom__">+ Custom unit...</option>
+                      </select>
+                      {newIsCustomUnit && (
+                        <input
+                          type="text"
+                          value={newCustomUnit}
+                          onChange={(e) => setNewCustomUnit(e.target.value)}
+                          placeholder="Custom unit"
+                          className="mt-2 w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                          required
+                        />
+                      )}
+                    </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Purchase Price (₹) {permissions.canManageProducts ? '*' : '(Optional)'}
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={newPurchasePrice}
-                    onChange={(e) => setNewPurchasePrice(e.target.value)}
-                    placeholder={permissions.canManageProducts ? '0.00' : 'Owner sets later'}
-                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
-                    required={permissions.canManageProducts}
-                  />
-                </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                        Purchase Price (₹) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={newPurchasePrice}
+                        onChange={(e) => setNewPurchasePrice(e.target.value)}
+                        placeholder="0.00"
+                        className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
+                        required
+                      />
+                    </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Selling Price (₹) {permissions.canManageProducts ? '*' : '(Optional)'}
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={newSellingPrice}
-                    onChange={(e) => setNewSellingPrice(e.target.value)}
-                    placeholder={permissions.canManageProducts ? '0.00' : 'Owner sets later'}
-                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
-                    required={permissions.canManageProducts}
-                  />
-                </div>
-              </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                        Selling Price (₹) *
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={newSellingPrice}
+                        onChange={(e) => setNewSellingPrice(e.target.value)}
+                        placeholder="0.00"
+                        className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
+                        required
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
 
               <div>
                 <label className="block text-xs font-medium text-[#242824] mb-1">
-                  Counted Quantity Now (Optional)
+                  Counted Quantity {!permissions.canManageProducts ? '*' : '(Optional)'}
                 </label>
                 <input
                   type="number"
@@ -818,8 +836,9 @@ export default function CountStockPage() {
                   min="0"
                   value={newInitialQty}
                   onChange={(e) => setNewInitialQty(e.target.value)}
-                  placeholder="Leave blank to count after adding, or enter quantity now"
+                  placeholder="Enter count"
                   className="w-full px-3 py-2.5 rounded-lg border border-[#E5E5E0] bg-[#FAFAF7] text-base font-semibold tabular-nums"
+                  required={!permissions.canManageProducts}
                 />
               </div>
 

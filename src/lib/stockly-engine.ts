@@ -396,11 +396,31 @@ export function applyProductUpsert(
       `Updated product ${updatedProduct.code} (${updatedProduct.name})`
     );
 
+    // If Owner completes details on a staff-added product, mark its count as counted
+    const updatedCounts = state.counts.map((c) => {
+      if (
+        c.productId === existing.id &&
+        c.status === 'needs_review' &&
+        c.countedQuantity !== null &&
+        perms.canManageProducts
+      ) {
+        return {
+          ...c,
+          status: 'counted' as CountStatus,
+          notes: undefined,
+          version: c.version + 1,
+          updatedAt: now,
+        };
+      }
+      return c;
+    });
+
     return {
       ok: true,
       state: {
         ...state,
         products: state.products.map((p) => (p.id === existing.id ? updatedProduct : p)),
+        counts: updatedCounts,
         priceHistory,
         auditLogs: [audit, ...state.auditLogs],
       },

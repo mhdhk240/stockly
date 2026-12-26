@@ -74,6 +74,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const isLocked = state.session.status === 'locked';
+  const pendingNewCount = state.counts.filter(
+    (c) => c.status === 'needs_review' && c.notes?.includes('New product added')
+  ).length;
+
   const visibleDesktopNav = DESKTOP_NAV.filter((item) => {
     if (item.href === '/accounts' || item.href === '/shareholders' || item.href === '/reports') {
       return permissions.canViewFinancials;
@@ -144,7 +148,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                <span>{item.label}</span>
+                <span className="flex-1">{item.label}</span>
+                {item.href === '/products' && permissions.canManageProducts && pendingNewCount > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 tabular-nums">
+                    {pendingNewCount}
+                  </span>
+                )}
               </Link>
             );
           })}

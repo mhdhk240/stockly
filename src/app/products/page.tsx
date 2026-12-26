@@ -9,6 +9,7 @@ import {
   Download,
   Pencil,
   X,
+  AlertTriangle,
 } from 'lucide-react';
 import { useStockly } from '@/lib/store';
 import { formatINR, formatQuantity, isValidNonNegativeNumber } from '@/lib/currency';
@@ -35,6 +36,14 @@ export default function ProductsPage() {
   const [sellingPrice, setSellingPrice] = useState('');
   const [assignedToUserId, setAssignedToUserId] = useState('');
   const [formError, setFormError] = useState('');
+
+  const pendingStaffProducts = useMemo(() => {
+    const countMap = new Map(state.counts.map((c) => [c.productId, c]));
+    return state.products.filter((p) => {
+      const cnt = countMap.get(p.id);
+      return p.active && cnt?.status === 'needs_review' && cnt.notes?.includes('New product added');
+    });
+  }, [state.products, state.counts]);
 
   const categories = useMemo(() => {
     const set = new Set<string>(state.products.map((p) => p.category));
@@ -199,6 +208,40 @@ export default function ProductsPage() {
           )}
         </div>
       </div>
+
+      {/* Admin Notification for New Products Added by Staff */}
+      {permissions.canManageProducts && pendingStaffProducts.length > 0 && (
+        <section className="bg-amber-50 rounded-xl border border-amber-200 p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+            <h2 className="text-sm font-semibold text-amber-950">
+              {pendingStaffProducts.length} New Product{pendingStaffProducts.length > 1 ? 's' : ''} Added by Staff — Needs Details
+            </h2>
+          </div>
+          <div className="divide-y divide-amber-200/70">
+            {pendingStaffProducts.map((p) => {
+              const val = rowMap.get(p.id);
+              return (
+                <div key={p.id} className="py-2.5 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-medium text-[#242824]">{p.name}</p>
+                    <p className="text-xs text-amber-900">
+                      Counted: {formatQuantity(val?.countedQuantity)} · Set unit &amp; prices
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openEditModal(p)}
+                    className="px-3.5 py-1.5 rounded-lg bg-[#245C45] hover:bg-[#1D4B38] text-white text-xs font-medium shrink-0"
+                  >
+                    Add Details
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Search & Category Filter */}
       <div className="bg-white rounded-xl border border-[#E5E5E0] p-4 flex flex-col sm:flex-row gap-3">
