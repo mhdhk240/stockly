@@ -241,6 +241,7 @@ export function StocklyProvider({ children }: { children: React.ReactNode }) {
         const countRes = applyStockCount(nextState, {
           productId: createdOrUpdated.id,
           quantity: input.initialQuantity,
+          markNeedsReview: !permissions.canManageProducts,
         });
         if (countRes.ok) {
           nextState = countRes.state;

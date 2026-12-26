@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { AlertTriangle } from 'lucide-react';
 import { useStockly } from '@/lib/store';
 import { formatINR } from '@/lib/currency';
 import Decimal from 'decimal.js';
@@ -7,6 +9,10 @@ import Decimal from 'decimal.js';
 export default function OverviewPage() {
   const { state, permissions, valuation } = useStockly();
   const { summary } = valuation;
+
+  const pendingStaffProducts = state.counts.filter(
+    (c) => c.status === 'needs_review' && c.notes?.includes('New product added')
+  ).length;
 
   const totalDues = new Decimal(summary.supplierPayables)
     .plus(summary.loansAndLiabilities)
@@ -23,6 +29,23 @@ export default function OverviewPage() {
           {state.session.shopName} · {state.session.name} ({state.session.sessionDate})
         </p>
       </div>
+
+      {permissions.canManageProducts && pendingStaffProducts > 0 && (
+        <div className="bg-amber-50 rounded-xl border border-amber-200 p-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+            <span className="text-sm font-medium text-amber-950">
+              {pendingStaffProducts} new product{pendingStaffProducts > 1 ? 's' : ''} added by staff — needs details
+            </span>
+          </div>
+          <Link
+            href="/products"
+            className="px-3.5 py-1.5 rounded-lg bg-[#245C45] hover:bg-[#1D4B38] text-white text-xs font-medium shrink-0"
+          >
+            Fill Details
+          </Link>
+        </div>
+      )}
 
       {/* Key Metrics (hide financial values from Counters) */}
       <section
