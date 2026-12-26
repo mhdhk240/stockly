@@ -160,7 +160,7 @@ export default function ProductsPage() {
             Products
           </h1>
           <p className="text-sm text-[#5C635C] mt-1">
-            {filteredProducts.length} products shown · Manage items, prices, and Excel imports
+            {filteredProducts.length} products
           </p>
         </div>
 

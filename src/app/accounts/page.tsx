@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Trash2, Info, Lock, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { Plus, Trash2, Lock, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { useStockly } from '@/lib/store';
 import { formatINR } from '@/lib/currency';
 import { FinancialCategory } from '@/types/stockly';
@@ -77,14 +77,9 @@ export default function ShopAccountsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#242824]">
-            Shop Accounts
-          </h1>
-          <p className="text-sm text-[#5C635C] mt-1">
-            Simply write the name and amount in the Green (To Get) or Red (To Pay) box.
-          </p>
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[#242824]">
+          Shop Accounts
+        </h1>
         {isLocked && (
           <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-medium">
             <Lock className="w-3.5 h-3.5" /> Locked
@@ -95,11 +90,10 @@ export default function ShopAccountsPage() {
       {/* Three Clearly Separated Financial Figures */}
       <section className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white rounded-xl border border-[#E5E5E0] p-5">
-          <p className="text-xs font-medium text-[#5C635C]">Stock Value (Purchase Cost)</p>
+          <p className="text-xs font-medium text-[#5C635C]">Stock Value</p>
           <p className="text-2xl font-semibold text-[#242824] tabular-nums mt-1.5">
             {formatINR(summary.stockPurchaseValue)}
           </p>
-          <p className="text-[11px] text-[#5C635C] mt-1">Quantity × purchase cost</p>
         </div>
 
         <div className="bg-white rounded-xl border border-[#E5E5E0] p-5">
@@ -107,7 +101,6 @@ export default function ShopAccountsPage() {
           <p className="text-2xl font-semibold text-[#245C45] tabular-nums mt-1.5">
             {formatINR(summary.estimatedSellingValue)}
           </p>
-          <p className="text-[11px] text-[#5C635C] mt-1">Quantity × selling price</p>
         </div>
 
         <div className="bg-white rounded-xl border border-[#245C45]/30 p-5">
@@ -115,16 +108,8 @@ export default function ShopAccountsPage() {
           <p className="text-2xl font-semibold text-[#242824] tabular-nums mt-1.5">
             {formatINR(summary.netBusinessAssets)}
           </p>
-          <p className="text-[11px] text-[#5C635C] mt-1">Stock + To Get − To Pay</p>
         </div>
       </section>
-
-      <div className="p-3.5 rounded-xl bg-white border border-[#E5E5E0] flex items-start gap-2.5 text-xs text-[#5C635C]">
-        <Info className="w-4 h-4 text-[#245C45] shrink-0 mt-0.5" />
-        <span>
-          Stock value, estimated selling value, and net financial position are separate figures. Net financial position is not automatically profit.
-        </span>
-      </div>
 
       {feedback && (
         <div
@@ -148,14 +133,9 @@ export default function ShopAccountsPage() {
                 <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
                   <ArrowDownLeft className="w-4 h-4" />
                 </div>
-                <div>
-                  <h2 className="text-base font-semibold text-emerald-950">
-                    Credit — To Get
-                  </h2>
-                  <p className="text-xs text-emerald-800">
-                    Cash in hand, bank balance, money to get
-                  </p>
-                </div>
+                <h2 className="text-base font-semibold text-emerald-950">
+                  Credit — To Get
+                </h2>
               </div>
               <span className="text-sm font-semibold text-emerald-800 tabular-nums shrink-0">
                 {formatINR(totalToGet)}
@@ -252,14 +232,9 @@ export default function ShopAccountsPage() {
                 <div className="w-8 h-8 rounded-lg bg-red-600 text-white flex items-center justify-center shrink-0">
                   <ArrowUpRight className="w-4 h-4" />
                 </div>
-                <div>
-                  <h2 className="text-base font-semibold text-red-950">
-                    Debit — To Pay
-                  </h2>
-                  <p className="text-xs text-red-800">
-                    Liabilities, supplier dues, loans &amp; expenses
-                  </p>
-                </div>
+                <h2 className="text-base font-semibold text-red-950">
+                  Debit — To Pay
+                </h2>
               </div>
               <span className="text-sm font-semibold text-red-800 tabular-nums shrink-0">
                 {formatINR(totalToPay)}

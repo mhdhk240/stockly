@@ -56,14 +56,9 @@ export function LandingGate() {
               <div className="w-10 h-10 rounded-lg bg-emerald-50 text-[#245C45] border border-emerald-200 flex items-center justify-center shrink-0">
                 <ClipboardCheck className="w-5 h-5" />
               </div>
-              <div>
-                <h2 className="text-lg font-semibold text-[#242824]">
-                  Staff Counting
-                </h2>
-                <p className="text-xs text-[#5C635C]">
-                  Count stock on shelves &amp; add missing items
-                </p>
-              </div>
+              <h2 className="text-lg font-semibold text-[#242824]">
+                Staff Counting
+              </h2>
             </div>
 
             <form onSubmit={handleStaffEnter} className="flex-1 flex flex-col gap-3">
@@ -96,21 +91,13 @@ export function LandingGate() {
               <div className="w-10 h-10 rounded-lg bg-[#FAFAF7] text-[#242824] border border-[#E5E5E0] flex items-center justify-center shrink-0">
                 <Lock className="w-5 h-5 text-[#245C45]" />
               </div>
-              <div>
-                <h2 className="text-lg font-semibold text-[#242824]">
-                  Shop Owner
-                </h2>
-                <p className="text-xs text-[#5C635C]">
-                  Products, Excel import, accounts, reports &amp; settings
-                </p>
-              </div>
+              <h2 className="text-lg font-semibold text-[#242824]">
+                Shop Owner
+              </h2>
             </div>
 
             {!ownerMode ? (
-              <div className="flex-1 flex flex-col justify-end gap-3">
-                <p className="text-xs text-[#5C635C]">
-                  Protected by Owner Number Lock so staff only see counting screens.
-                </p>
+              <div className="flex-1 flex flex-col justify-end">
                 <button
                   type="button"
                   onClick={() => setOwnerMode(true)}

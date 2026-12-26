@@ -29,13 +29,10 @@ export default function OverviewPage() {
       <section aria-label="Key stock metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-xl border border-[#E5E5E0] p-5">
           <p className="text-xs font-medium text-[#5C635C]">
-            Total Stock Value (Purchase Cost)
+            Stock Value (Purchase)
           </p>
           <p className="text-2xl font-semibold text-[#242824] tabular-nums mt-2">
             {formatINR(summary.stockPurchaseValue)}
-          </p>
-          <p className="text-xs text-[#5C635C] mt-1.5">
-            Quantity × purchase cost
           </p>
         </div>
 
@@ -46,9 +43,6 @@ export default function OverviewPage() {
           <p className="text-2xl font-semibold text-[#245C45] tabular-nums mt-2">
             {formatINR(summary.estimatedSellingValue)}
           </p>
-          <p className="text-xs text-[#5C635C] mt-1.5">
-            Quantity × selling price
-          </p>
         </div>
 
         <div className="bg-white rounded-xl border border-[#E5E5E0] p-5">
@@ -58,9 +52,6 @@ export default function OverviewPage() {
           <p className="text-2xl font-semibold text-[#242824] tabular-nums mt-2">
             {summary.countedProducts}
           </p>
-          <p className="text-xs text-emerald-700 mt-1.5">
-            Out of {summary.totalProducts} active products
-          </p>
         </div>
 
         <div className="bg-white rounded-xl border border-[#E5E5E0] p-5">
@@ -69,11 +60,6 @@ export default function OverviewPage() {
           </p>
           <p className="text-2xl font-semibold text-[#242824] tabular-nums mt-2">
             {summary.remainingProducts}
-          </p>
-          <p className="text-xs text-[#5C635C] mt-1.5">
-            {summary.needsReviewProducts > 0
-              ? `${summary.needsReviewProducts} requiring verification`
-              : 'No items flagged for review'}
           </p>
         </div>
       </section>
@@ -105,14 +91,9 @@ export default function OverviewPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Financial Overview */}
         <section className="bg-white rounded-xl border border-[#E5E5E0] p-5 space-y-4">
-          <div>
-            <h2 className="text-base font-semibold text-[#242824]">
-              Financial Overview
-            </h2>
-            <p className="text-xs text-[#5C635C] mt-0.5">
-              High-level summary of stock and shop accounts
-            </p>
-          </div>
+          <h2 className="text-base font-semibold text-[#242824]">
+            Financial Overview
+          </h2>
 
           <div className="divide-y divide-[#E5E5E0] text-sm">
             <div className="py-2.5 flex items-center justify-between">
@@ -150,14 +131,9 @@ export default function OverviewPage() {
 
         {/* Shop & Session Summary */}
         <section className="bg-white rounded-xl border border-[#E5E5E0] p-5 space-y-4">
-          <div>
-            <h2 className="text-base font-semibold text-[#242824]">
-              Session Summary
-            </h2>
-            <p className="text-xs text-[#5C635C] mt-0.5">
-              Current stock-taking status and shop details
-            </p>
-          </div>
+          <h2 className="text-base font-semibold text-[#242824]">
+            Session Summary
+          </h2>
 
           <div className="divide-y divide-[#E5E5E0] text-sm">
             <div className="py-2.5 flex items-center justify-between gap-4">
