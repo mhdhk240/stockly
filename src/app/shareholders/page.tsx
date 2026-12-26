@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Plus, Pencil, Trash2, X, Phone, Mail, MapPin, CreditCard } from 'lucide-react';
+import { Plus, Pencil, Trash2, X, Phone } from 'lucide-react';
 import { useStockly } from '@/lib/store';
 import { formatINR, isValidNonNegativeNumber } from '@/lib/currency';
 import { Shareholder } from '@/types/stockly';
@@ -15,13 +15,8 @@ export default function ShareholdersPage() {
   const [editing, setEditing] = useState<Shareholder | null>(null);
 
   const [name, setName] = useState('');
-  const [ownershipPercent, setOwnershipPercent] = useState('');
   const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [address, setAddress] = useState('');
-  const [idNumber, setIdNumber] = useState('');
-  const [approvedDistribution, setApprovedDistribution] = useState('0');
-  const [notes, setNotes] = useState('');
+  const [ownershipPercent, setOwnershipPercent] = useState('');
   const [formError, setFormError] = useState('');
 
   const netAssets = useMemo(
@@ -57,13 +52,8 @@ export default function ShareholdersPage() {
   const openAdd = () => {
     setEditing(null);
     setName('');
-    setOwnershipPercent('');
     setPhone('');
-    setEmail('');
-    setAddress('');
-    setIdNumber('');
-    setApprovedDistribution('0');
-    setNotes('');
+    setOwnershipPercent('');
     setFormError('');
     setModalOpen(true);
   };
@@ -71,13 +61,8 @@ export default function ShareholdersPage() {
   const openEdit = (s: Shareholder) => {
     setEditing(s);
     setName(s.name);
-    setOwnershipPercent(s.ownershipPercent);
     setPhone(s.phone ?? '');
-    setEmail(s.email ?? '');
-    setAddress(s.address ?? '');
-    setIdNumber(s.idNumber ?? '');
-    setApprovedDistribution(s.approvedDistribution);
-    setNotes(s.notes ?? '');
+    setOwnershipPercent(s.ownershipPercent);
     setFormError('');
     setModalOpen(true);
   };
@@ -93,21 +78,13 @@ export default function ShareholdersPage() {
       setFormError('Ownership percentage must be between 0 and 100.');
       return;
     }
-    if (!isValidNonNegativeNumber(approvedDistribution || '0')) {
-      setFormError('Approved distribution must be a valid non-negative amount.');
-      return;
-    }
 
     const nextItem: Shareholder = {
       id: editing ? editing.id : `sh-${Date.now()}`,
       name: name.trim(),
       phone: phone.trim() || undefined,
-      email: email.trim() || undefined,
-      address: address.trim() || undefined,
-      idNumber: idNumber.trim() || undefined,
       ownershipPercent: new Decimal(ownershipPercent).toFixed(2),
-      approvedDistribution: new Decimal(approvedDistribution || '0').toFixed(2),
-      notes: notes.trim() || undefined,
+      approvedDistribution: editing?.approvedDistribution ?? '0.00',
     };
 
     const nextList = editing
@@ -230,37 +207,15 @@ export default function ShareholdersPage() {
                 </div>
 
                 {/* Personal Details */}
-                {(s.phone || s.email || s.address || s.idNumber) && (
-                  <div className="space-y-1.5 text-xs text-[#5C635C] pt-1 border-t border-[#E5E5E0]">
-                    {s.phone && (
-                      <div className="flex items-center gap-2">
-                        <Phone className="w-3.5 h-3.5 shrink-0" />
-                        <span>{s.phone}</span>
-                      </div>
-                    )}
-                    {s.email && (
-                      <div className="flex items-center gap-2">
-                        <Mail className="w-3.5 h-3.5 shrink-0" />
-                        <span>{s.email}</span>
-                      </div>
-                    )}
-                    {s.address && (
-                      <div className="flex items-center gap-2">
-                        <MapPin className="w-3.5 h-3.5 shrink-0" />
-                        <span>{s.address}</span>
-                      </div>
-                    )}
-                    {s.idNumber && (
-                      <div className="flex items-center gap-2">
-                        <CreditCard className="w-3.5 h-3.5 shrink-0" />
-                        <span>{s.idNumber}</span>
-                      </div>
-                    )}
+                {s.phone && (
+                  <div className="flex items-center gap-2 text-xs text-[#5C635C] pt-1 border-t border-[#E5E5E0]">
+                    <Phone className="w-3.5 h-3.5 shrink-0" />
+                    <span>{s.phone}</span>
                   </div>
                 )}
 
                 {/* Share & Zakat 2.5% */}
-                <div className="grid grid-cols-3 gap-2.5 p-3 rounded-lg bg-[#FAFAF7] border border-[#E5E5E0]">
+                <div className="grid grid-cols-2 gap-2.5 p-3 rounded-lg bg-[#FAFAF7] border border-[#E5E5E0]">
                   <div>
                     <span className="block text-[11px] text-[#5C635C]">Net Share</span>
                     <span className="text-sm font-semibold tabular-nums text-[#242824]">
@@ -273,17 +228,7 @@ export default function ShareholdersPage() {
                       {formatINR(zakatShare)}
                     </span>
                   </div>
-                  <div>
-                    <span className="block text-[11px] text-[#5C635C]">Distribution</span>
-                    <span className="text-sm font-semibold tabular-nums text-[#242824]">
-                      {formatINR(s.approvedDistribution)}
-                    </span>
-                  </div>
                 </div>
-
-                {s.notes && (
-                  <p className="text-xs text-[#5C635C]">{s.notes}</p>
-                )}
               </section>
             );
           })}
@@ -317,7 +262,7 @@ export default function ShareholdersPage() {
             <form onSubmit={handleSave} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                  Full Name *
+                  Name *
                 </label>
                 <input
                   type="text"
@@ -328,96 +273,31 @@ export default function ShareholdersPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Ownership % *
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max="100"
-                    value={ownershipPercent}
-                    onChange={(e) => setOwnershipPercent(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Approved Distribution (₹)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={approvedDistribution}
-                    onChange={(e) => setApprovedDistribution(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Phone
-                  </label>
-                  <input
-                    type="tel"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    ID / PAN / Reference
-                  </label>
-                  <input
-                    type="text"
-                    value={idNumber}
-                    onChange={(e) => setIdNumber(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Notes
-                  </label>
-                  <input
-                    type="text"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
-                  />
-                </div>
+              <div>
+                <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                  Phone
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                />
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                  Address
+                  Percentage (%) *
                 </label>
                 <input
-                  type="text"
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="100"
+                  value={ownershipPercent}
+                  onChange={(e) => setOwnershipPercent(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
+                  required
                 />
               </div>
 
