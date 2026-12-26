@@ -20,6 +20,7 @@ import {
 import { ValidatedImportRow } from './excel';
 
 const STORAGE_KEY = 'stockly_state_v1';
+const PATH_SESSION_KEY = 'stockly_path_chosen_v1';
 
 interface StocklyContextValue {
   state: StocklyState;
@@ -27,6 +28,11 @@ interface StocklyContextValue {
   permissions: RolePermissions;
   valuation: { summary: ValuationSummary; rows: ProductValuationRow[] };
   hydrated: boolean;
+  roleChosen: boolean;
+  enterAsOwner: (pin: string) => { ok: boolean; error?: string };
+  enterAsStaff: (staffName?: string) => void;
+  lockAndSwitchPath: () => void;
+  updateOwnerPin: (newPin: string) => { ok: boolean; error?: string };
   switchUser: (userId: string) => void;
   submitCount: (params: {
     productId: string;
@@ -71,6 +77,7 @@ const StocklyContext = createContext<StocklyContextValue | null>(null);
 export function StocklyProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<StocklyState>(() => createInitialCleanState());
   const [hydrated, setHydrated] = useState(false);
+  const [roleChosen, setRoleChosen] = useState(false);
 
   useEffect(() => {
     try {
@@ -78,11 +85,18 @@ export function StocklyProvider({ children }: { children: React.ReactNode }) {
       if (raw) {
         const parsed = JSON.parse(raw) as StocklyState;
         if (parsed && parsed.session && Array.isArray(parsed.products)) {
-          setState(parsed);
+          setState({
+            ...parsed,
+            ownerPin: parsed.ownerPin || '1234',
+          });
         }
       }
+      const chosen = sessionStorage.getItem(PATH_SESSION_KEY);
+      if (chosen === '1') {
+        setRoleChosen(true);
+      }
     } catch {
-      // Ignore corrupt localStorage and fall back to fresh demo data
+      // Ignore corrupt localStorage and fall back to fresh state
     } finally {
       setHydrated(true);
     }
@@ -117,6 +131,73 @@ export function StocklyProvider({ children }: { children: React.ReactNode }) {
 
   const switchUser = (userId: string) => {
     setState((prev) => ({ ...prev, currentUserId: userId }));
+  };
+
+  const enterAsOwner = (pin: string): { ok: boolean; error?: string } => {
+    const expected = state.ownerPin || '1234';
+    if (pin.trim() !== expected) {
+      return { ok: false, error: 'Incorrect Owner PIN. Please try again.' };
+    }
+    const ownerMember = state.members.find((m) => m.role === 'owner') ?? state.members[0];
+    setState((prev) => ({ ...prev, currentUserId: ownerMember.id }));
+    setRoleChosen(true);
+    try {
+      sessionStorage.setItem(PATH_SESSION_KEY, '1');
+    } catch {
+      // ignore
+    }
+    return { ok: true };
+  };
+
+  const enterAsStaff = (staffName?: string) => {
+    const cleanName = staffName?.trim();
+    setState((prev) => {
+      let counter = prev.members.find((m) => m.role === 'counter');
+      let members = prev.members;
+      if (!counter) {
+        counter = {
+          id: 'user-counter-1',
+          name: cleanName || 'Counting Staff',
+          email: 'staff@myshop.local',
+          role: 'counter',
+          assignedCategories: [],
+          active: true,
+        };
+        members = [...prev.members, counter];
+      } else if (cleanName) {
+        members = prev.members.map((m) =>
+          m.id === counter!.id ? { ...m, name: cleanName } : m
+        );
+      }
+      return { ...prev, members, currentUserId: counter.id };
+    });
+    setRoleChosen(true);
+    try {
+      sessionStorage.setItem(PATH_SESSION_KEY, '1');
+    } catch {
+      // ignore
+    }
+  };
+
+  const lockAndSwitchPath = () => {
+    setRoleChosen(false);
+    try {
+      sessionStorage.removeItem(PATH_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+  };
+
+  const updateOwnerPin = (newPin: string): { ok: boolean; error?: string } => {
+    if (!permissions.canManageUsers) {
+      return { ok: false, error: 'Only the Owner can change the Owner PIN.' };
+    }
+    const clean = newPin.trim();
+    if (!/^\d{4,6}$/.test(clean)) {
+      return { ok: false, error: 'Owner PIN must be 4 to 6 digits.' };
+    }
+    setState((prev) => ({ ...prev, ownerPin: clean }));
+    return { ok: true };
   };
 
   const submitCount: StocklyContextValue['submitCount'] = (params) => {
@@ -289,6 +370,11 @@ export function StocklyProvider({ children }: { children: React.ReactNode }) {
         permissions,
         valuation,
         hydrated,
+        roleChosen,
+        enterAsOwner,
+        enterAsStaff,
+        lockAndSwitchPath,
+        updateOwnerPin,
         switchUser,
         submitCount,
         decideCorrection,

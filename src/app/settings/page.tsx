@@ -11,6 +11,7 @@ export default function SettingsPage() {
     permissions,
     toggleSessionLock,
     updateShopSettings,
+    updateOwnerPin,
     updateMemberRole,
     resetDemoData,
   } = useStockly();
@@ -19,6 +20,8 @@ export default function SettingsPage() {
   const [sessionName, setSessionName] = useState(state.session.name);
   const [sessionDate, setSessionDate] = useState(state.session.sessionDate);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [newPin, setNewPin] = useState(state.ownerPin);
+  const [pinMsg, setPinMsg] = useState('');
 
   const isLocked = state.session.status === 'locked';
 
@@ -161,9 +164,41 @@ export default function SettingsPage() {
         <div className="flex items-center gap-2">
           <Shield className="w-4 h-4 text-[#245C45]" />
           <h2 className="text-base font-semibold text-[#242824]">
-            Staff Access &amp; Permissions
+            Staff Access &amp; Owner Number Lock
           </h2>
         </div>
+
+        {permissions.canManageUsers && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const res = updateOwnerPin(newPin);
+              setPinMsg(res.ok ? 'Owner PIN updated.' : res.error ?? 'Invalid PIN.');
+            }}
+            className="p-3.5 rounded-lg bg-[#FAFAF7] border border-[#E5E5E0] flex flex-col sm:flex-row sm:items-end gap-3"
+          >
+            <div className="flex-1">
+              <label className="block text-xs font-medium text-[#242824] mb-1">
+                Owner Number Lock (4–6 Digit PIN)
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={newPin}
+                onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
+                className="w-full px-3 py-1.5 rounded-lg border border-[#E5E5E0] bg-white text-sm font-semibold tracking-widest tabular-nums"
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-4 py-1.5 rounded-lg bg-[#245C45] text-white text-xs font-medium"
+            >
+              Update PIN
+            </button>
+            {pinMsg && <span className="text-xs text-[#245C45]">{pinMsg}</span>}
+          </form>
+        )}
 
         <div className="divide-y divide-[#E5E5E0]">
           {state.members.map((m) => (

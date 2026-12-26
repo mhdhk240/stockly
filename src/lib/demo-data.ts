@@ -13,6 +13,7 @@ import {
 
 export interface StocklyState {
   isDemoMode: boolean;
+  ownerPin: string;
   currentUserId: string;
   session: StockSession;
   members: ShopMember[];
@@ -32,6 +33,7 @@ export function createInitialCleanState(): StocklyState {
 
   return {
     isDemoMode: false,
+    ownerPin: '1234',
     currentUserId: 'user-owner',
     session: {
       id: sessionId,
@@ -550,6 +552,7 @@ export function createInitialDemoState(): StocklyState {
 
   return {
     isDemoMode: true,
+    ownerPin: '1234',
     currentUserId: 'user-owner',
     session: {
       id: sessionId,
