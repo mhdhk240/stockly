@@ -250,7 +250,34 @@ export default function ProductsPage() {
                     colSpan={permissions.canManageProducts ? 9 : 8}
                     className="py-10 text-center text-[#5C635C]"
                   >
-                    No products match your search.
+                    {state.products.length === 0 ? (
+                      <div className="space-y-3">
+                        <p>No products yet. Import your Excel/CSV list or add a product.</p>
+                        <div className="flex flex-wrap items-center justify-center gap-2.5">
+                          {permissions.canImportExcel && (
+                            <Link
+                              href="/products/import"
+                              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#245C45] text-[#245C45] bg-white hover:bg-[#FAFAF7] text-xs font-medium"
+                            >
+                              <FileSpreadsheet className="w-4 h-4" />
+                              <span>Import from Excel</span>
+                            </Link>
+                          )}
+                          {permissions.canManageProducts && (
+                            <button
+                              type="button"
+                              onClick={openAddModal}
+                              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#245C45] text-white text-xs font-medium"
+                            >
+                              <Plus className="w-4 h-4" />
+                              <span>Add Product</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      'No products match your search.'
+                    )}
                   </td>
                 </tr>
               ) : (

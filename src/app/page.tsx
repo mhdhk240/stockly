@@ -7,13 +7,13 @@ import {
   FileBarChart,
   ArrowRight,
   Clock,
-  CheckCircle2,
+  FileSpreadsheet,
 } from 'lucide-react';
 import { useStockly } from '@/lib/store';
 import { formatINR, formatQuantity } from '@/lib/currency';
 
 export default function OverviewPage() {
-  const { state, valuation } = useStockly();
+  const { state, permissions, valuation } = useStockly();
   const { summary, rows } = valuation;
 
   const verificationItems = rows.filter((r) => r.status === 'needs_review');
@@ -41,6 +41,15 @@ export default function OverviewPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
+          {permissions.canImportExcel && (
+            <Link
+              href="/products/import"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#245C45] text-[#245C45] bg-white hover:bg-[#FAFAF7] text-sm font-medium transition-colors"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              <span>Import from Excel</span>
+            </Link>
+          )}
           {sessionReadyForFinal && (
             <Link
               href="/reports"
