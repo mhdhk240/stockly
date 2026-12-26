@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -38,6 +38,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { state, currentUser, permissions, switchUser } = useStockly();
   const [moreOpen, setMoreOpen] = useState(false);
+
+  // Prevent mouse-wheel scrolling from accidentally changing amount/price/quantity inputs
+  useEffect(() => {
+    const handleWheel = (e: WheelEvent) => {
+      const active = document.activeElement;
+      if (active instanceof HTMLInputElement && active.type === 'number') {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener('wheel', handleWheel, { passive: false });
+    return () => document.removeEventListener('wheel', handleWheel);
+  }, []);
 
   const isLocked = state.session.status === 'locked';
   const visibleDesktopNav = DESKTOP_NAV.filter((item) => {
