@@ -125,7 +125,7 @@ export function LandingGate() {
                     autoFocus
                     value={pin}
                     onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                    placeholder="4-digit PIN (default: 1234)"
+                    placeholder="Enter Owner PIN"
                     className="w-full px-3 py-2.5 rounded-lg border border-[#E5E5E0] bg-[#FAFAF7] text-lg font-semibold tracking-widest tabular-nums text-[#242824]"
                     required
                   />

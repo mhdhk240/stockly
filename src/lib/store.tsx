@@ -87,7 +87,10 @@ export function StocklyProvider({ children }: { children: React.ReactNode }) {
         if (parsed && parsed.session && Array.isArray(parsed.products)) {
           setState({
             ...parsed,
-            ownerPin: parsed.ownerPin || '1234',
+            ownerPin:
+              !parsed.ownerPin || parsed.ownerPin === '1234'
+                ? '8086'
+                : parsed.ownerPin,
           });
         }
       }
@@ -134,7 +137,7 @@ export function StocklyProvider({ children }: { children: React.ReactNode }) {
   };
 
   const enterAsOwner = (pin: string): { ok: boolean; error?: string } => {
-    const expected = state.ownerPin || '1234';
+    const expected = state.ownerPin || '8086';
     if (pin.trim() !== expected) {
       return { ok: false, error: 'Incorrect Owner PIN. Please try again.' };
     }

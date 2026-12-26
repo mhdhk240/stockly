@@ -33,7 +33,7 @@ export function createInitialCleanState(): StocklyState {
 
   return {
     isDemoMode: false,
-    ownerPin: '1234',
+    ownerPin: '8086',
     currentUserId: 'user-owner',
     session: {
       id: sessionId,
@@ -552,7 +552,7 @@ export function createInitialDemoState(): StocklyState {
 
   return {
     isDemoMode: true,
-    ownerPin: '1234',
+    ownerPin: '8086',
     currentUserId: 'user-owner',
     session: {
       id: sessionId,
