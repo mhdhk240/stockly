@@ -2,6 +2,7 @@ import { UserRole } from '@/types/stockly';
 
 export interface RolePermissions {
   canManageProducts: boolean;
+  canAddMissingProductWhileCounting: boolean;
   canImportExcel: boolean;
   canSubmitCount: boolean;
   canEditAnyCountDirectly: boolean;
@@ -18,6 +19,7 @@ export function getPermissions(role: UserRole): RolePermissions {
     case 'owner':
       return {
         canManageProducts: true,
+        canAddMissingProductWhileCounting: true,
         canImportExcel: true,
         canSubmitCount: true,
         canEditAnyCountDirectly: true,
@@ -31,6 +33,7 @@ export function getPermissions(role: UserRole): RolePermissions {
     case 'supervisor':
       return {
         canManageProducts: false,
+        canAddMissingProductWhileCounting: true,
         canImportExcel: false,
         canSubmitCount: true,
         canEditAnyCountDirectly: true,
@@ -44,6 +47,7 @@ export function getPermissions(role: UserRole): RolePermissions {
     case 'counter':
       return {
         canManageProducts: false,
+        canAddMissingProductWhileCounting: true,
         canImportExcel: false,
         canSubmitCount: true,
         canEditAnyCountDirectly: false,

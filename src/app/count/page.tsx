@@ -77,7 +77,10 @@ export default function CountStockPage() {
       setNewFormError('Product code, name, and unit are required.');
       return;
     }
-    if (!isValidNonNegativeNumber(newPurchasePrice) || !isValidNonNegativeNumber(newSellingPrice)) {
+    const purchase = newPurchasePrice.trim() === '' && !permissions.canManageProducts ? '0' : newPurchasePrice;
+    const selling = newSellingPrice.trim() === '' && !permissions.canManageProducts ? '0' : newSellingPrice;
+
+    if (!isValidNonNegativeNumber(purchase) || !isValidNonNegativeNumber(selling)) {
       setNewFormError('Please enter valid non-negative purchase and selling prices.');
       return;
     }
@@ -91,8 +94,8 @@ export default function CountStockPage() {
       name: newName,
       category: newCategory,
       unit: finalUnit,
-      purchasePrice: newPurchasePrice,
-      sellingPrice: newSellingPrice,
+      purchasePrice: purchase,
+      sellingPrice: selling,
       assignedToUserId: currentUser.id,
       initialQuantity: newInitialQty.trim() || undefined,
     });
@@ -576,7 +579,7 @@ export default function CountStockPage() {
                   className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E5E5E0] bg-[#FAFAF7] text-sm focus:outline-none focus:ring-2 focus:ring-[#245C45]"
                 />
               </div>
-              {permissions.canManageProducts && !isLocked && (
+              {permissions.canAddMissingProductWhileCounting && !isLocked && (
                 <button
                   type="button"
                   onClick={() => openQuickAdd(search.trim())}
@@ -616,7 +619,7 @@ export default function CountStockPage() {
               {filteredList.length === 0 ? (
                 <li className="py-8 text-center text-sm text-[#5C635C] space-y-3">
                   <p>No products in this view.</p>
-                  {permissions.canManageProducts && !isLocked && (
+                  {permissions.canAddMissingProductWhileCounting && !isLocked && (
                     <button
                       type="button"
                       onClick={() => openQuickAdd(search.trim())}
@@ -776,7 +779,7 @@ export default function CountStockPage() {
 
                 <div>
                   <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Purchase Price (₹) *
+                    Purchase Price (₹) {permissions.canManageProducts ? '*' : '(Optional)'}
                   </label>
                   <input
                     type="number"
@@ -784,14 +787,15 @@ export default function CountStockPage() {
                     min="0"
                     value={newPurchasePrice}
                     onChange={(e) => setNewPurchasePrice(e.target.value)}
+                    placeholder={permissions.canManageProducts ? '0.00' : 'Owner sets later'}
                     className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
-                    required
+                    required={permissions.canManageProducts}
                   />
                 </div>
 
                 <div>
                   <label className="block text-xs font-medium text-[#5C635C] mb-1">
-                    Selling Price (₹) *
+                    Selling Price (₹) {permissions.canManageProducts ? '*' : '(Optional)'}
                   </label>
                   <input
                     type="number"
@@ -799,8 +803,9 @@ export default function CountStockPage() {
                     min="0"
                     value={newSellingPrice}
                     onChange={(e) => setNewSellingPrice(e.target.value)}
+                    placeholder={permissions.canManageProducts ? '0.00' : 'Owner sets later'}
                     className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
-                    required
+                    required={permissions.canManageProducts}
                   />
                 </div>
               </div>

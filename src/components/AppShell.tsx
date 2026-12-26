@@ -36,10 +36,19 @@ const MOBILE_PRIMARY_NAV = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { state, currentUser, switchUser } = useStockly();
+  const { state, currentUser, permissions, switchUser } = useStockly();
   const [moreOpen, setMoreOpen] = useState(false);
 
   const isLocked = state.session.status === 'locked';
+  const visibleDesktopNav = DESKTOP_NAV.filter((item) => {
+    if (item.href === '/accounts' || item.href === '/reports') {
+      return permissions.canViewFinancials;
+    }
+    if (item.href === '/settings') {
+      return permissions.canManageUsers || permissions.canApproveCorrections;
+    }
+    return true;
+  });
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[#FAFAF7] text-[#242824]">
@@ -84,7 +93,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Navigation Links */}
         <nav className="flex-1 px-3 py-4 space-y-1">
-          {DESKTOP_NAV.map((item) => {
+          {visibleDesktopNav.map((item) => {
             const Icon = item.icon;
             const active =
               item.href === '/'

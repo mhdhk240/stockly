@@ -335,15 +335,24 @@ export function applyProductUpsert(
   }
 ): { ok: boolean; error?: string; state: StocklyState } {
   const actor = state.members.find((m) => m.id === state.currentUserId);
-  if (!actor || !getPermissions(actor.role).canManageProducts) {
-    return { ok: false, error: 'Only the Owner / Admin can add or edit products.', state };
+  if (!actor || !actor.active) {
+    return { ok: false, error: 'Active user account not found.', state };
   }
 
+  const perms = getPermissions(actor.role);
   const now = new Date().toISOString();
   const normalizedCode = input.code.trim();
   const existing = input.id
     ? state.products.find((p) => p.id === input.id)
     : state.products.find((p) => p.code.toUpperCase() === normalizedCode.toUpperCase());
+
+  if (existing && !perms.canManageProducts) {
+    return { ok: false, error: 'Only the Owner / Admin can edit existing products.', state };
+  }
+
+  if (!existing && !perms.canManageProducts && !perms.canAddMissingProductWhileCounting) {
+    return { ok: false, error: 'You do not have permission to add products.', state };
+  }
 
   if (existing) {
     const updatedProduct: Product = {
@@ -429,25 +438,27 @@ export function applyProductUpsert(
     snapshotDate: state.session.sessionDate,
   };
 
+  const addedByCounter = !perms.canManageProducts;
   const newCount: StockCount = {
     id: `cnt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     sessionId: state.session.id,
     productId: newId,
     countedQuantity: null,
-    status: 'pending',
-    countedByUserId: null,
-    countedByName: null,
-    countedAt: null,
+    status: addedByCounter ? 'needs_review' : 'pending',
+    countedByUserId: addedByCounter ? actor.id : null,
+    countedByName: addedByCounter ? actor.name : null,
+    countedAt: addedByCounter ? now : null,
+    notes: addedByCounter ? 'New product added during counting — review details' : undefined,
     version: 1,
     updatedAt: now,
   };
 
   const audit = makeAudit(
     state,
-    'PRODUCT_CREATED',
+    addedByCounter ? 'PRODUCT_CREATED_BY_COUNTER' : 'PRODUCT_CREATED',
     'product',
     newId,
-    `Added product ${newProduct.code} (${newProduct.name})`
+    `Added product ${newProduct.code} (${newProduct.name})${addedByCounter ? ' (flagged for owner review)' : ''}`
   );
 
   return {

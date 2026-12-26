@@ -213,4 +213,35 @@ describe('Multi-user Counting, Conflicts, Locking & Permissions', () => {
     });
     expect(blockedCount.ok).toBe(false);
   });
+
+  it('allows a counter to add a missing product while counting and flags it for owner review', () => {
+    let state = createInitialDemoState();
+    state = { ...state, currentUserId: 'user-counter-1' };
+
+    const added = applyProductUpsert(state, {
+      code: 'EL-901',
+      name: 'PVC Conduit 20mm',
+      category: 'Electrical',
+      unit: 'lengths',
+      purchasePrice: '0',
+      sellingPrice: '0',
+    });
+    expect(added.ok).toBe(true);
+    const createdProd = added.state.products.find((p) => p.code === 'EL-901');
+    expect(createdProd).toBeDefined();
+    const createdCount = added.state.counts.find((c) => c.productId === createdProd!.id);
+    expect(createdCount?.status).toBe('needs_review');
+
+    // Counter cannot edit an existing product's prices
+    const editExisting = applyProductUpsert(added.state, {
+      id: 'prod-1',
+      code: 'GR-101',
+      name: 'Sona Masoori Rice',
+      category: 'Groceries',
+      unit: 'boxes',
+      purchasePrice: '1',
+      sellingPrice: '1',
+    });
+    expect(editExisting.ok).toBe(false);
+  });
 });
