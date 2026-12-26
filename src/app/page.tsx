@@ -5,7 +5,7 @@ import { formatINR } from '@/lib/currency';
 import Decimal from 'decimal.js';
 
 export default function OverviewPage() {
-  const { state, valuation } = useStockly();
+  const { state, permissions, valuation } = useStockly();
   const { summary } = valuation;
 
   const totalDues = new Decimal(summary.supplierPayables)
@@ -24,25 +24,45 @@ export default function OverviewPage() {
         </p>
       </div>
 
-      {/* Four Key Stock Metrics */}
-      <section aria-label="Key stock metrics" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-[#E5E5E0] p-5">
-          <p className="text-xs font-medium text-[#5C635C]">
-            Stock Value (Purchase)
-          </p>
-          <p className="text-2xl font-semibold text-[#242824] tabular-nums mt-2">
-            {formatINR(summary.stockPurchaseValue)}
-          </p>
-        </div>
+      {/* Key Metrics (hide financial values from Counters) */}
+      <section
+        aria-label="Key stock metrics"
+        className={`grid grid-cols-1 sm:grid-cols-2 ${
+          permissions.canViewFinancials ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+        } gap-4`}
+      >
+        {permissions.canViewFinancials && (
+          <>
+            <div className="bg-white rounded-xl border border-[#E5E5E0] p-5">
+              <p className="text-xs font-medium text-[#5C635C]">
+                Stock Value (Purchase)
+              </p>
+              <p className="text-2xl font-semibold text-[#242824] tabular-nums mt-2">
+                {formatINR(summary.stockPurchaseValue)}
+              </p>
+            </div>
 
-        <div className="bg-white rounded-xl border border-[#E5E5E0] p-5">
-          <p className="text-xs font-medium text-[#5C635C]">
-            Estimated Selling Value
-          </p>
-          <p className="text-2xl font-semibold text-[#245C45] tabular-nums mt-2">
-            {formatINR(summary.estimatedSellingValue)}
-          </p>
-        </div>
+            <div className="bg-white rounded-xl border border-[#E5E5E0] p-5">
+              <p className="text-xs font-medium text-[#5C635C]">
+                Estimated Selling Value
+              </p>
+              <p className="text-2xl font-semibold text-[#245C45] tabular-nums mt-2">
+                {formatINR(summary.estimatedSellingValue)}
+              </p>
+            </div>
+          </>
+        )}
+
+        {!permissions.canViewFinancials && (
+          <div className="bg-white rounded-xl border border-[#E5E5E0] p-5">
+            <p className="text-xs font-medium text-[#5C635C]">
+              Total Products
+            </p>
+            <p className="text-2xl font-semibold text-[#242824] tabular-nums mt-2">
+              {summary.totalProducts}
+            </p>
+          </div>
+        )}
 
         <div className="bg-white rounded-xl border border-[#E5E5E0] p-5">
           <p className="text-xs font-medium text-[#5C635C]">
@@ -86,59 +106,64 @@ export default function OverviewPage() {
         </div>
       </section>
 
-      {/* Structured 2-Column Summary: Financial Overview & Session Details */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Financial Overview */}
-        <section className="bg-white rounded-xl border border-[#E5E5E0] p-5 space-y-4">
-          <h2 className="text-base font-semibold text-[#242824]">
-            Financial Overview
-          </h2>
+      {/* Financial Overview (Owner/Supervisor only) & Session Summary */}
+      <div
+        className={`grid grid-cols-1 ${
+          permissions.canViewFinancials ? 'lg:grid-cols-2' : ''
+        } gap-6`}
+      >
+        {permissions.canViewFinancials && (
+          <section className="bg-white rounded-xl border border-[#E5E5E0] p-5 space-y-4">
+            <h2 className="text-base font-semibold text-[#242824]">
+              Financial Overview
+            </h2>
 
-          <div className="divide-y divide-[#E5E5E0] text-sm">
-            <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#5C635C]">Stock Value (Purchase Cost)</span>
-              <span className="font-medium tabular-nums text-[#242824]">
-                {formatINR(summary.stockPurchaseValue)}
-              </span>
+            <div className="divide-y divide-[#E5E5E0] text-sm">
+              <div className="py-2.5 flex items-center justify-between">
+                <span className="text-[#5C635C]">Stock Value (Purchase Cost)</span>
+                <span className="font-medium tabular-nums text-[#242824]">
+                  {formatINR(summary.stockPurchaseValue)}
+                </span>
+              </div>
+              <div className="py-2.5 flex items-center justify-between">
+                <span className="text-[#5C635C]">Estimated Selling Value</span>
+                <span className="font-medium tabular-nums text-[#245C45]">
+                  {formatINR(summary.estimatedSellingValue)}
+                </span>
+              </div>
+              <div className="py-2.5 flex items-center justify-between">
+                <span className="text-[#5C635C]">Cash &amp; Bank</span>
+                <span className="font-medium tabular-nums text-emerald-700">
+                  {formatINR(summary.cashAndBank)}
+                </span>
+              </div>
+              <div className="py-2.5 flex items-center justify-between">
+                <span className="text-[#5C635C]">Money To Get</span>
+                <span className="font-medium tabular-nums text-emerald-700">
+                  {formatINR(summary.receivables)}
+                </span>
+              </div>
+              <div className="py-2.5 flex items-center justify-between">
+                <span className="text-[#5C635C]">Dues / Liabilities</span>
+                <span className="font-medium tabular-nums text-red-700">
+                  {formatINR(totalDues)}
+                </span>
+              </div>
+              <div className="py-2.5 flex items-center justify-between">
+                <span className="text-[#5C635C]">Shop Expenses</span>
+                <span className="font-medium tabular-nums text-amber-800">
+                  {formatINR(summary.expenses)}
+                </span>
+              </div>
+              <div className="pt-3 flex items-center justify-between font-semibold text-base">
+                <span className="text-[#242824]">Net Financial Position</span>
+                <span className="tabular-nums text-[#242824]">
+                  {formatINR(summary.netBusinessAssets)}
+                </span>
+              </div>
             </div>
-            <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#5C635C]">Estimated Selling Value</span>
-              <span className="font-medium tabular-nums text-[#245C45]">
-                {formatINR(summary.estimatedSellingValue)}
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#5C635C]">Cash &amp; Bank</span>
-              <span className="font-medium tabular-nums text-emerald-700">
-                {formatINR(summary.cashAndBank)}
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#5C635C]">Money To Get</span>
-              <span className="font-medium tabular-nums text-emerald-700">
-                {formatINR(summary.receivables)}
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#5C635C]">Dues / Liabilities</span>
-              <span className="font-medium tabular-nums text-red-700">
-                {formatINR(totalDues)}
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between">
-              <span className="text-[#5C635C]">Shop Expenses</span>
-              <span className="font-medium tabular-nums text-amber-800">
-                {formatINR(summary.expenses)}
-              </span>
-            </div>
-            <div className="pt-3 flex items-center justify-between font-semibold text-base">
-              <span className="text-[#242824]">Net Financial Position</span>
-              <span className="tabular-nums text-[#242824]">
-                {formatINR(summary.netBusinessAssets)}
-              </span>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Shop & Session Summary */}
         <section className="bg-white rounded-xl border border-[#E5E5E0] p-5 space-y-4">
@@ -175,12 +200,6 @@ export default function OverviewPage() {
                 }`}
               >
                 {state.session.status === 'locked' ? 'Finalized & Locked' : 'In Progress'}
-              </span>
-            </div>
-            <div className="py-2.5 flex items-center justify-between gap-4">
-              <span className="text-[#5C635C]">Team Members</span>
-              <span className="font-medium tabular-nums text-[#242824]">
-                {state.members.filter((m) => m.active).length} active
               </span>
             </div>
           </div>
