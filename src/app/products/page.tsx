@@ -329,8 +329,18 @@ export default function ProductsPage() {
               ) : (
                 filteredProducts.map((product) => {
                   const val = rowMap.get(product.id);
+                  const missingPurchase = Number(product.purchasePrice) <= 0;
+                  const missingSelling = Number(product.sellingPrice) <= 0;
+                  const hasMissingPrice = missingPurchase || missingSelling;
                   return (
-                    <tr key={product.id} className="hover:bg-[#FAFAF7]/70">
+                    <tr
+                      key={product.id}
+                      className={
+                        hasMissingPrice
+                          ? 'bg-red-50/70 hover:bg-red-50'
+                          : 'hover:bg-[#FAFAF7]/70'
+                      }
+                    >
                       <td className="py-3 px-4 font-medium text-[#5C635C] tabular-nums">
                         {product.code}
                       </td>
@@ -346,11 +356,19 @@ export default function ProductsPage() {
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums text-[#242824]">
-                        {formatINR(product.purchasePrice)}
+                      <td
+                        className={`py-3 px-4 text-right tabular-nums ${
+                          missingPurchase ? 'text-red-700 font-semibold' : 'text-[#242824]'
+                        }`}
+                      >
+                        {missingPurchase ? 'Missing' : formatINR(product.purchasePrice)}
                       </td>
-                      <td className="py-3 px-4 text-right tabular-nums text-[#242824]">
-                        {formatINR(product.sellingPrice)}
+                      <td
+                        className={`py-3 px-4 text-right tabular-nums ${
+                          missingSelling ? 'text-red-700 font-semibold' : 'text-[#242824]'
+                        }`}
+                      >
+                        {missingSelling ? 'Missing' : formatINR(product.sellingPrice)}
                       </td>
                       <td className="py-3 px-4 text-right tabular-nums text-[#242824]">
                         {formatQuantity(val?.countedQuantity)}
