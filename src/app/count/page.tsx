@@ -1,0 +1,524 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  Search,
+  CheckCircle2,
+  AlertTriangle,
+  ArrowRight,
+  Flag,
+  Lock,
+  Check,
+  X,
+} from 'lucide-react';
+import { useStockly } from '@/lib/store';
+import { formatINR, formatQuantity } from '@/lib/currency';
+import { CountStatus } from '@/types/stockly';
+
+type FilterTab = 'assigned' | 'uncounted' | 'all' | 'needs_review';
+
+export default function CountStockPage() {
+  const {
+    state,
+    currentUser,
+    permissions,
+    valuation,
+    submitCount,
+    decideCorrection,
+  } = useStockly();
+
+  const [filterTab, setFilterTab] = useState<FilterTab>('assigned');
+  const [search, setSearch] = useState('');
+  const [selectedProductId, setSelectedProductId] = useState<string>('');
+  const [quantityInput, setQuantityInput] = useState<string>('');
+  const [notesInput, setNotesInput] = useState<string>('');
+  const [correctionReason, setCorrectionReason] = useState<string>('');
+  const [feedback, setFeedback] = useState<{
+    type: 'success' | 'warning' | 'error';
+    message: string;
+  } | null>(null);
+
+  const countMap = useMemo(
+    () => new Map(state.counts.map((c) => [c.productId, c])),
+    [state.counts]
+  );
+
+  const assignedProducts = useMemo(
+    () =>
+      state.products.filter(
+        (p) =>
+          p.active &&
+          (p.assignedToUserId === currentUser.id ||
+            currentUser.assignedCategories.includes(p.category))
+      ),
+    [state.products, currentUser]
+  );
+
+  const filteredList = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const base =
+      filterTab === 'assigned'
+        ? assignedProducts
+        : state.products.filter((p) => p.active);
+
+    return base.filter((p) => {
+      const cnt = countMap.get(p.id);
+      const status: CountStatus = cnt?.status ?? 'pending';
+      if (filterTab === 'uncounted' && status !== 'pending') return false;
+      if (filterTab === 'needs_review' && status !== 'needs_review') return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.code.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q)
+      );
+    });
+  }, [filterTab, assignedProducts, state.products, countMap, search]);
+
+  // Select first uncounted assigned product by default
+  useEffect(() => {
+    if (selectedProductId && state.products.some((p) => p.id === selectedProductId)) {
+      return;
+    }
+    const firstPending =
+      assignedProducts.find((p) => (countMap.get(p.id)?.status ?? 'pending') === 'pending') ??
+      state.products.find((p) => p.active);
+    if (firstPending) {
+      setSelectedProductId(firstPending.id);
+    }
+  }, [selectedProductId, assignedProducts, state.products, countMap]);
+
+  const selectedProduct = useMemo(
+    () => state.products.find((p) => p.id === selectedProductId) ?? null,
+    [state.products, selectedProductId]
+  );
+
+  const selectedCount = selectedProduct ? countMap.get(selectedProduct.id) ?? null : null;
+
+  // Sync input when switching product
+  useEffect(() => {
+    if (!selectedProduct) return;
+    const cnt = countMap.get(selectedProduct.id);
+    setQuantityInput(cnt?.countedQuantity ?? '');
+    setNotesInput(cnt?.notes ?? '');
+    setCorrectionReason('');
+  }, [selectedProductId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const selectProduct = (productId: string) => {
+    setSelectedProductId(productId);
+    setFeedback(null);
+  };
+
+  const findNextProductId = (currentId: string): string | null => {
+    const pool = assignedProducts.length > 0 ? assignedProducts : state.products.filter((p) => p.active);
+    const currentIdx = pool.findIndex((p) => p.id === currentId);
+    // Prefer next pending product after current
+    for (let i = 1; i <= pool.length; i++) {
+      const candidate = pool[(currentIdx + i) % pool.length];
+      if (candidate.id !== currentId && (countMap.get(candidate.id)?.status ?? 'pending') === 'pending') {
+        return candidate.id;
+      }
+    }
+    // Otherwise just next item in pool
+    if (pool.length > 1) {
+      return pool[(currentIdx + 1) % pool.length].id;
+    }
+    return null;
+  };
+
+  const handleSave = (moveToNext: boolean, markNeedsReview = false) => {
+    if (!selectedProduct) return;
+    setFeedback(null);
+
+    const res = submitCount({
+      productId: selectedProduct.id,
+      quantity: quantityInput,
+      expectedVersion: selectedCount?.version,
+      markNeedsReview,
+      notes: notesInput,
+      reason: correctionReason,
+    });
+
+    if (!res.ok) {
+      setFeedback({
+        type: res.conflict ? 'warning' : 'error',
+        message: res.error ?? 'Could not save count.',
+      });
+      return;
+    }
+
+    if (res.requiresApproval) {
+      setFeedback({
+        type: 'warning',
+        message: `Correction for "${selectedProduct.name}" submitted for Supervisor / Owner approval.`,
+      });
+    } else {
+      setFeedback({
+        type: 'success',
+        message: `Saved ${selectedProduct.name}: ${quantityInput.trim()} ${selectedProduct.unit}.`,
+      });
+    }
+
+    if (moveToNext) {
+      const nextId = findNextProductId(selectedProduct.id);
+      if (nextId) {
+        setSelectedProductId(nextId);
+      }
+    }
+  };
+
+  const pendingCorrections = state.corrections.filter((c) => c.status === 'pending');
+  const isLocked = state.session.status === 'locked';
+  const isPostSubmissionCounterEdit =
+    selectedCount?.status === 'counted' && !permissions.canEditAnyCountDirectly;
+
+  return (
+    <div className="space-y-5">
+      {/* Header + Progress */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#242824]">
+            Count Stock
+          </h1>
+          <p className="text-sm text-[#5C635C] mt-0.5">
+            {valuation.summary.countedProducts} of {valuation.summary.totalProducts} counted ·{' '}
+            <span className="font-medium text-[#242824]">
+              {valuation.summary.remainingProducts} remaining
+            </span>
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <span className="text-xs text-[#5C635C] block">Progress</span>
+            <span className="text-base font-semibold text-[#245C45] tabular-nums">
+              {valuation.summary.completionPercent}%
+            </span>
+          </div>
+          <div className="w-28 h-2.5 rounded-full bg-white border border-[#E5E5E0] overflow-hidden">
+            <div
+              className="h-full bg-[#245C45]"
+              style={{ width: `${valuation.summary.completionPercent}%` }}
+            />
+          </div>
+        </div>
+      </div>
+
+      {isLocked && (
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2.5 text-xs text-emerald-900">
+          <Lock className="w-4 h-4 shrink-0" />
+          <span>
+            This stock-taking session is locked. Counts cannot be modified.
+          </span>
+        </div>
+      )}
+
+      {/* Main Mobile-First Layout: Active Counting Card + Product Queue */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Active Product Counting Card */}
+        <section className="lg:col-span-6 bg-white rounded-xl border border-[#E5E5E0] p-5 space-y-5">
+          {feedback && (
+            <div
+              role="status"
+              className={`p-3 rounded-lg border text-xs font-medium flex items-start gap-2 ${
+                feedback.type === 'success'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                  : feedback.type === 'warning'
+                  ? 'bg-amber-50 border-amber-200 text-amber-900'
+                  : 'bg-red-50 border-red-200 text-red-900'
+              }`}
+            >
+              {feedback.type === 'success' ? (
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              )}
+              <span>{feedback.message}</span>
+            </div>
+          )}
+
+          {selectedProduct ? (
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <span className="inline-block text-xs font-medium text-[#5C635C] tabular-nums">
+                    {selectedProduct.code} · {selectedProduct.category}
+                  </span>
+                  <h2 className="text-xl font-semibold text-[#242824] mt-1">
+                    {selectedProduct.name}
+                  </h2>
+                </div>
+                <StatusBadge status={selectedCount?.status ?? 'pending'} />
+              </div>
+
+              {/* Price & Unit Strip */}
+              <div className="grid grid-cols-3 gap-2.5 p-3 rounded-lg bg-[#FAFAF7] border border-[#E5E5E0]">
+                <div>
+                  <span className="block text-[11px] text-[#5C635C]">Unit</span>
+                  <span className="text-sm font-semibold text-[#242824] capitalize">
+                    {selectedProduct.unit}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[11px] text-[#5C635C]">Purchase</span>
+                  <span className="text-sm font-semibold text-[#242824] tabular-nums">
+                    {formatINR(selectedProduct.purchasePrice)}
+                  </span>
+                </div>
+                <div>
+                  <span className="block text-[11px] text-[#5C635C]">Selling</span>
+                  <span className="text-sm font-semibold text-[#245C45] tabular-nums">
+                    {formatINR(selectedProduct.sellingPrice)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Large Mobile-Friendly Quantity Input */}
+              <div>
+                <label
+                  htmlFor="counted-qty-input"
+                  className="block text-sm font-medium text-[#242824] mb-2"
+                >
+                  Physically Counted Quantity ({selectedProduct.unit})
+                </label>
+                <input
+                  id="counted-qty-input"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min="0"
+                  disabled={isLocked}
+                  value={quantityInput}
+                  onChange={(e) => setQuantityInput(e.target.value)}
+                  placeholder="Enter count (e.g. 24)"
+                  className="w-full px-4 py-4 text-2xl font-semibold tabular-nums rounded-xl border-2 border-[#E5E5E0] bg-[#FAFAF7] text-[#242824] focus:outline-none focus:border-[#245C45] focus:bg-white"
+                />
+                {selectedCount?.countedByName && (
+                  <p className="text-xs text-[#5C635C] mt-1.5">
+                    Last recorded by {selectedCount.countedByName}
+                  </p>
+                )}
+              </div>
+
+              {isPostSubmissionCounterEdit && (
+                <div>
+                  <label className="block text-xs font-medium text-amber-800 mb-1">
+                    Reason for Correction (Requires Supervisor/Owner Approval)
+                  </label>
+                  <input
+                    type="text"
+                    value={correctionReason}
+                    onChange={(e) => setCorrectionReason(e.target.value)}
+                    placeholder="e.g. Found 2 more boxes on top shelf"
+                    className="w-full px-3 py-2 rounded-lg border border-amber-300 bg-amber-50/50 text-sm"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                  Notes (Optional)
+                </label>
+                <input
+                  type="text"
+                  disabled={isLocked}
+                  value={notesInput}
+                  onChange={(e) => setNotesInput(e.target.value)}
+                  placeholder="e.g. Damaged pack or backroom stock"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={isLocked}
+                  onClick={() => handleSave(true, false)}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-[#245C45] hover:bg-[#1D4B38] disabled:opacity-50 text-white text-base font-medium transition-colors"
+                >
+                  <span>
+                    {isPostSubmissionCounterEdit ? 'Submit Correction' : 'Save & Next'}
+                  </span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isLocked}
+                  onClick={() => handleSave(false, true)}
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-3.5 rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 disabled:opacity-50 text-amber-900 text-sm font-medium"
+                >
+                  <Flag className="w-4 h-4" />
+                  <span>Flag for Review</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-[#5C635C]">No products available to count.</p>
+          )}
+        </section>
+
+        {/* Product List & Correction Approvals */}
+        <section className="lg:col-span-6 space-y-4">
+          {/* Supervisor/Owner Pending Corrections */}
+          {permissions.canApproveCorrections && pendingCorrections.length > 0 && (
+            <div className="bg-white rounded-xl border border-amber-200 p-4 space-y-3">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-700" />
+                <h2 className="text-sm font-semibold text-[#242824]">
+                  Pending Correction Approvals ({pendingCorrections.length})
+                </h2>
+              </div>
+              <div className="space-y-2.5">
+                {pendingCorrections.map((corr) => (
+                  <div
+                    key={corr.id}
+                    className="p-3 rounded-lg bg-[#FAFAF7] border border-[#E5E5E0] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-[#242824]">
+                        {corr.productName}
+                      </p>
+                      <p className="text-xs text-[#5C635C]">
+                        {corr.previousQuantity ?? '—'} →{' '}
+                        <span className="font-semibold text-[#242824]">
+                          {corr.requestedQuantity}
+                        </span>{' '}
+                        · By {corr.requestedByName}
+                      </p>
+                      <p className="text-xs text-[#5C635C] italic mt-0.5">
+                        &ldquo;{corr.reason}&rdquo;
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => decideCorrection(corr.id, 'approved')}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#245C45] text-white text-xs font-medium"
+                      >
+                        <Check className="w-3.5 h-3.5" />
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => decideCorrection(corr.id, 'rejected')}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5E5E0] bg-white text-[#242824] text-xs font-medium"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Filter & Search Queue */}
+          <div className="bg-white rounded-xl border border-[#E5E5E0] p-4 space-y-3">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#5C635C] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search product name or code..."
+                className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E5E5E0] bg-[#FAFAF7] text-sm focus:outline-none focus:ring-2 focus:ring-[#245C45]"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'assigned', label: `Assigned (${assignedProducts.length})` },
+                  { id: 'uncounted', label: `Uncounted (${valuation.summary.remainingProducts})` },
+                  { id: 'all', label: 'All Products' },
+                  { id: 'needs_review', label: `Needs Review (${valuation.summary.needsReviewProducts})` },
+                ] as { id: FilterTab; label: string }[]
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilterTab(tab.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    filterTab === tab.id
+                      ? 'bg-[#245C45] text-white'
+                      : 'bg-[#FAFAF7] text-[#5C635C] hover:text-[#242824]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <ul className="divide-y divide-[#E5E5E0] max-h-[420px] overflow-y-auto">
+              {filteredList.length === 0 ? (
+                <li className="py-8 text-center text-sm text-[#5C635C]">
+                  No products in this view.
+                </li>
+              ) : (
+                filteredList.map((product) => {
+                  const cnt = countMap.get(product.id);
+                  const status: CountStatus = cnt?.status ?? 'pending';
+                  const isSelected = product.id === selectedProductId;
+
+                  return (
+                    <li key={product.id}>
+                      <button
+                        type="button"
+                        onClick={() => selectProduct(product.id)}
+                        className={`w-full text-left py-3 px-2.5 rounded-lg flex items-center justify-between gap-3 transition-colors ${
+                          isSelected ? 'bg-emerald-50/70' : 'hover:bg-[#FAFAF7]'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-[#242824] truncate">
+                            {product.name}
+                          </p>
+                          <p className="text-xs text-[#5C635C]">
+                            {product.code} · {product.unit}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          {cnt?.countedQuantity !== null && cnt?.countedQuantity !== undefined && (
+                            <span className="text-sm font-semibold tabular-nums text-[#242824]">
+                              {formatQuantity(cnt.countedQuantity)}
+                            </span>
+                          )}
+                          <StatusBadge status={status} />
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function StatusBadge({ status }: { status: CountStatus }) {
+  if (status === 'counted') {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+        Counted
+      </span>
+    );
+  }
+  if (status === 'needs_review') {
+    return (
+      <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-amber-50 text-amber-800 border border-amber-200">
+        Needs Review
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-[#FAFAF7] text-[#5C635C] border border-[#E5E5E0]">
+      Pending
+    </span>
+  );
+}

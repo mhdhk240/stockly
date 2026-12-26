@@ -1,0 +1,436 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  Plus,
+  Search,
+  FileSpreadsheet,
+  Download,
+  Pencil,
+  X,
+} from 'lucide-react';
+import { useStockly } from '@/lib/store';
+import { formatINR, formatQuantity, isValidNonNegativeNumber } from '@/lib/currency';
+import { exportRowsToExcel } from '@/lib/excel';
+import { PRODUCT_UNITS, Product, ProductUnit } from '@/types/stockly';
+
+export default function ProductsPage() {
+  const { state, permissions, valuation, upsertProduct } = useStockly();
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('All');
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+
+  // Form state
+  const [code, setCode] = useState('');
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState('Groceries');
+  const [unit, setUnit] = useState<ProductUnit>('pieces');
+  const [purchasePrice, setPurchasePrice] = useState('');
+  const [sellingPrice, setSellingPrice] = useState('');
+  const [assignedToUserId, setAssignedToUserId] = useState('');
+  const [formError, setFormError] = useState('');
+
+  const categories = useMemo(() => {
+    const set = new Set<string>(state.products.map((p) => p.category));
+    return ['All', ...Array.from(set).sort()];
+  }, [state.products]);
+
+  const rowMap = useMemo(() => {
+    const map = new Map(valuation.rows.map((r) => [r.productId, r]));
+    return map;
+  }, [valuation.rows]);
+
+  const filteredProducts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return state.products.filter((p) => {
+      if (!p.active) return false;
+      if (categoryFilter !== 'All' && p.category !== categoryFilter) return false;
+      if (!q) return true;
+      return (
+        p.code.toLowerCase().includes(q) ||
+        p.name.toLowerCase().includes(q) ||
+        p.category.toLowerCase().includes(q)
+      );
+    });
+  }, [state.products, search, categoryFilter]);
+
+  const openAddModal = () => {
+    setEditingProduct(null);
+    setCode('');
+    setName('');
+    setCategory('Groceries');
+    setUnit('pieces');
+    setPurchasePrice('');
+    setSellingPrice('');
+    setAssignedToUserId('');
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const openEditModal = (product: Product) => {
+    setEditingProduct(product);
+    setCode(product.code);
+    setName(product.name);
+    setCategory(product.category);
+    setUnit(product.unit);
+    setPurchasePrice(product.purchasePrice);
+    setSellingPrice(product.sellingPrice);
+    setAssignedToUserId(product.assignedToUserId ?? '');
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const handleSaveProduct = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!code.trim() || !name.trim()) {
+      setFormError('Product code and product name are required.');
+      return;
+    }
+    if (!isValidNonNegativeNumber(purchasePrice) || !isValidNonNegativeNumber(sellingPrice)) {
+      setFormError('Please enter valid non-negative purchase and selling prices.');
+      return;
+    }
+
+    const res = upsertProduct({
+      id: editingProduct?.id,
+      code,
+      name,
+      category,
+      unit,
+      purchasePrice,
+      sellingPrice,
+      assignedToUserId: assignedToUserId || null,
+    });
+
+    if (!res.ok) {
+      setFormError(res.error ?? 'Could not save product.');
+      return;
+    }
+    setModalOpen(false);
+  };
+
+  const handleExportProducts = () => {
+    const exportRows = filteredProducts.map((p) => {
+      const val = rowMap.get(p.id);
+      return {
+        'Product Code': p.code,
+        'Product Name': p.name,
+        Category: p.category,
+        Unit: p.unit,
+        'Purchase Price (INR)': Number(p.purchasePrice),
+        'Selling Price (INR)': Number(p.sellingPrice),
+        'Last Counted Qty': val?.countedQuantity !== null && val?.countedQuantity !== undefined
+          ? Number(val.countedQuantity)
+          : '',
+        'Stock Value (Purchase Cost)': Number(val?.purchaseValue ?? 0),
+      };
+    });
+    exportRowsToExcel(`stockly-products-${state.session.sessionDate}.xlsx`, 'Products', exportRows);
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#242824]">
+            Products
+          </h1>
+          <p className="text-sm text-[#5C635C] mt-1">
+            {filteredProducts.length} products shown · Manage items, prices, and Excel imports
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handleExportProducts}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#E5E5E0] bg-white hover:bg-[#FAFAF7] text-sm font-medium text-[#242824]"
+          >
+            <Download className="w-4 h-4 text-[#5C635C]" />
+            <span>Export Product List</span>
+          </button>
+
+          {permissions.canImportExcel && (
+            <Link
+              href="/products/import"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-[#245C45] bg-white hover:bg-[#FAFAF7] text-sm font-medium text-[#245C45]"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              <span>Import Excel</span>
+            </Link>
+          )}
+
+          {permissions.canManageProducts && (
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#245C45] hover:bg-[#1D4B38] text-white text-sm font-medium"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Product</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Search & Category Filter */}
+      <div className="bg-white rounded-xl border border-[#E5E5E0] p-4 flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-[#5C635C] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by product name, code, or category..."
+            className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E5E5E0] bg-[#FAFAF7] text-sm text-[#242824] focus:outline-none focus:ring-2 focus:ring-[#245C45]"
+          />
+        </div>
+
+        <select
+          aria-label="Filter by category"
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          className="px-3 py-2 rounded-lg border border-[#E5E5E0] bg-[#FAFAF7] text-sm text-[#242824] focus:outline-none focus:ring-2 focus:ring-[#245C45]"
+        >
+          {categories.map((cat) => (
+            <option key={cat} value={cat}>
+              {cat === 'All' ? 'All Categories' : cat}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Product Table */}
+      <div className="bg-white rounded-xl border border-[#E5E5E0] overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[#E5E5E0] bg-[#FAFAF7] text-xs font-semibold text-[#5C635C]">
+                <th className="py-3 px-4">Code</th>
+                <th className="py-3 px-4">Product Name</th>
+                <th className="py-3 px-4">Category</th>
+                <th className="py-3 px-4">Unit</th>
+                <th className="py-3 px-4 text-right">Purchase Price</th>
+                <th className="py-3 px-4 text-right">Selling Price</th>
+                <th className="py-3 px-4 text-right">Last Counted</th>
+                <th className="py-3 px-4 text-right">Stock Value</th>
+                {permissions.canManageProducts && (
+                  <th className="py-3 px-4 text-right">Action</th>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E5E5E0] text-sm">
+              {filteredProducts.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={permissions.canManageProducts ? 9 : 8}
+                    className="py-10 text-center text-[#5C635C]"
+                  >
+                    No products match your search.
+                  </td>
+                </tr>
+              ) : (
+                filteredProducts.map((product) => {
+                  const val = rowMap.get(product.id);
+                  return (
+                    <tr key={product.id} className="hover:bg-[#FAFAF7]/70">
+                      <td className="py-3 px-4 font-medium text-[#5C635C] tabular-nums">
+                        {product.code}
+                      </td>
+                      <td className="py-3 px-4 font-medium text-[#242824]">
+                        {product.name}
+                      </td>
+                      <td className="py-3 px-4 text-[#5C635C]">{product.category}</td>
+                      <td className="py-3 px-4 text-[#5C635C] capitalize">{product.unit}</td>
+                      <td className="py-3 px-4 text-right tabular-nums text-[#242824]">
+                        {formatINR(product.purchasePrice)}
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums text-[#242824]">
+                        {formatINR(product.sellingPrice)}
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums text-[#242824]">
+                        {formatQuantity(val?.countedQuantity)}
+                      </td>
+                      <td className="py-3 px-4 text-right font-semibold tabular-nums text-[#242824]">
+                        {formatINR(val?.purchaseValue ?? '0')}
+                      </td>
+                      {permissions.canManageProducts && (
+                        <td className="py-3 px-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(product)}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-[#245C45] hover:underline"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Add / Edit Product Modal */}
+      {modalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl border border-[#E5E5E0] w-full max-w-lg p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-[#242824]">
+                {editingProduct ? 'Edit Product' : 'Add New Product'}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="p-1 rounded-lg text-[#5C635C] hover:bg-[#FAFAF7]"
+                aria-label="Close modal"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {formError && (
+              <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
+                {formError}
+              </div>
+            )}
+
+            <form onSubmit={handleSaveProduct} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                    Product Code *
+                  </label>
+                  <input
+                    type="text"
+                    value={code}
+                    onChange={(e) => setCode(e.target.value)}
+                    placeholder="e.g. GR-106"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                    Category
+                  </label>
+                  <input
+                    type="text"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    placeholder="e.g. Groceries"
+                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                  Product Name *
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Basmati Rice (5 kg)"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                    Unit
+                  </label>
+                  <select
+                    value={unit}
+                    onChange={(e) => setUnit(e.target.value as ProductUnit)}
+                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm bg-white"
+                  >
+                    {PRODUCT_UNITS.map((u) => (
+                      <option key={u.value} value={u.value}>
+                        {u.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                    Purchase Price (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={purchasePrice}
+                    onChange={(e) => setPurchasePrice(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                    Selling Price (₹) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={sellingPrice}
+                    onChange={(e) => setSellingPrice(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm tabular-nums"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#5C635C] mb-1">
+                  Assign to Counter (Optional)
+                </label>
+                <select
+                  value={assignedToUserId}
+                  onChange={(e) => setAssignedToUserId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E5E0] text-sm bg-white"
+                >
+                  <option value="">Unassigned (Any counter)</option>
+                  {state.members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name} ({m.role})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="px-4 py-2 rounded-lg border border-[#E5E5E0] text-sm font-medium text-[#242824]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-[#245C45] hover:bg-[#1D4B38] text-white text-sm font-medium"
+                >
+                  {editingProduct ? 'Save Changes' : 'Add Product'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
