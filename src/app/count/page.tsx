@@ -17,7 +17,7 @@ import { formatINR, formatQuantity, isValidNonNegativeNumber } from '@/lib/curre
 import { CountStatus, formatUnitLabel, PRODUCT_UNITS } from '@/types/stockly';
 import Decimal from 'decimal.js';
 
-type FilterTab = 'assigned' | 'uncounted' | 'all' | 'needs_review';
+type FilterTab = 'uncounted' | 'counted';
 
 export default function CountStockPage() {
   const {
@@ -30,7 +30,7 @@ export default function CountStockPage() {
     upsertProduct,
   } = useStockly();
 
-  const [filterTab, setFilterTab] = useState<FilterTab>('assigned');
+  const [filterTab, setFilterTab] = useState<FilterTab>('uncounted');
   const [search, setSearch] = useState('');
   const [selectedProductId, setSelectedProductId] = useState<string>('');
   const [quantityInput, setQuantityInput] = useState<string>('');
@@ -133,37 +133,34 @@ export default function CountStockPage() {
 
   const filteredList = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const base =
-      filterTab === 'assigned'
-        ? assignedProducts
-        : state.products.filter((p) => p.active);
+    return state.products
+      .filter((p) => p.active)
+      .filter((p) => {
+        const cnt = countMap.get(p.id);
+        const status: CountStatus = cnt?.status ?? 'pending';
+        if (filterTab === 'uncounted' && status !== 'pending') return false;
+        if (filterTab === 'counted' && status === 'pending') return false;
+        if (!q) return true;
+        return (
+          p.name.toLowerCase().includes(q) ||
+          p.code.toLowerCase().includes(q) ||
+          p.category.toLowerCase().includes(q)
+        );
+      });
+  }, [filterTab, state.products, countMap, search]);
 
-    return base.filter((p) => {
-      const cnt = countMap.get(p.id);
-      const status: CountStatus = cnt?.status ?? 'pending';
-      if (filterTab === 'uncounted' && status !== 'pending') return false;
-      if (filterTab === 'needs_review' && status !== 'needs_review') return false;
-      if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        p.code.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q)
-      );
-    });
-  }, [filterTab, assignedProducts, state.products, countMap, search]);
-
-  // Select first uncounted assigned product by default
+  // Select first uncounted product by default
   useEffect(() => {
     if (selectedProductId && state.products.some((p) => p.id === selectedProductId)) {
       return;
     }
     const firstPending =
-      assignedProducts.find((p) => (countMap.get(p.id)?.status ?? 'pending') === 'pending') ??
+      state.products.find((p) => p.active && (countMap.get(p.id)?.status ?? 'pending') === 'pending') ??
       state.products.find((p) => p.active);
     if (firstPending) {
       setSelectedProductId(firstPending.id);
     }
-  }, [selectedProductId, assignedProducts, state.products, countMap]);
+  }, [selectedProductId, state.products, countMap]);
 
   const selectedProduct = useMemo(
     () => state.products.find((p) => p.id === selectedProductId) ?? null,
@@ -188,7 +185,7 @@ export default function CountStockPage() {
   };
 
   const findNextProductId = (currentId: string): string | null => {
-    const pool = assignedProducts.length > 0 ? assignedProducts : state.products.filter((p) => p.active);
+    const pool = state.products.filter((p) => p.active);
     const currentIdx = pool.findIndex((p) => p.id === currentId);
     // Prefer next pending product after current
     for (let i = 1; i <= pool.length; i++) {
@@ -591,20 +588,18 @@ export default function CountStockPage() {
               )}
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-2 gap-2">
               {(
                 [
-                  { id: 'assigned', label: `Assigned (${assignedProducts.length})` },
                   { id: 'uncounted', label: `Uncounted (${valuation.summary.remainingProducts})` },
-                  { id: 'all', label: 'All Products' },
-                  { id: 'needs_review', label: `Needs Review (${valuation.summary.needsReviewProducts})` },
+                  { id: 'counted', label: `Counted (${valuation.summary.countedProducts})` },
                 ] as { id: FilterTab; label: string }[]
               ).map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setFilterTab(tab.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  className={`px-3 py-2 rounded-lg text-xs font-medium transition-colors ${
                     filterTab === tab.id
                       ? 'bg-[#245C45] text-white'
                       : 'bg-[#FAFAF7] text-[#5C635C] hover:text-[#242824]'
