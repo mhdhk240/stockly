@@ -351,6 +351,19 @@ export default function ProductsPage() {
               </button>
             </div>
 
+            {!editingProduct && permissions.canImportExcel && (
+              <div className="p-3 rounded-lg bg-[#FAFAF7] border border-[#E5E5E0] flex items-center justify-between gap-2 text-xs">
+                <span className="text-[#5C635C]">Have a spreadsheet list?</span>
+                <Link
+                  href="/products/import"
+                  className="inline-flex items-center gap-1.5 font-medium text-[#245C45] hover:underline"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  <span>Import from Excel</span>
+                </Link>
+              </div>
+            )}
+
             {formError && (
               <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800">
                 {formError}
