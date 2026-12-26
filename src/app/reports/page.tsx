@@ -320,46 +320,86 @@ export default function ReportsPage() {
       )}
 
       {activeTab === 'financial_summary' && (
-        <div className="bg-white rounded-xl border border-[#E5E5E0] p-6">
-          {!permissions.canViewFinancials ? (
+        !permissions.canViewFinancials ? (
+          <div className="bg-white rounded-xl border border-[#E5E5E0] p-6">
             <p className="text-sm text-[#5C635C]">
               Financial Summary is restricted to Shop Owner and Supervisor.
             </p>
-          ) : (
-            <div className="max-w-xl space-y-3 text-sm">
-              {[
-                { label: 'Inventory Valuation (Purchase Cost Basis)', value: summary.stockPurchaseValue },
-                { label: 'Cash & Bank Balances', value: summary.cashAndBank },
-                { label: 'Other Business Assets', value: summary.otherAssets },
-                { label: 'Customer Receivables', value: summary.receivables },
-                { label: 'Supplier Payables (Less)', value: `-${summary.supplierPayables}` },
-                { label: 'Loans & Other Liabilities (Less)', value: `-${summary.loansAndLiabilities}` },
-                { label: 'Shop Expenses (Less)', value: `-${summary.expenses}` },
-              ].map((line) => (
-                <div key={line.label} className="flex justify-between py-2 border-b border-[#E5E5E0]">
-                  <span className="text-[#5C635C]">{line.label}</span>
-                  <span className="font-medium tabular-nums">{formatINR(line.value)}</span>
-                </div>
-              ))}
-              <div className="flex justify-between py-3 text-base font-semibold text-[#242824]">
-                <span>Net Business Assets</span>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            {/* Left: Assets, Liabilities & Net Financial Position */}
+            <section className="bg-white rounded-xl border border-[#E5E5E0] p-6 flex flex-col justify-between">
+              <div className="space-y-1">
+                <h2 className="text-base font-semibold text-[#242824] mb-3">
+                  Financial Position
+                </h2>
+                {[
+                  { label: 'Stock Value (Purchase Cost)', value: summary.stockPurchaseValue, color: 'text-[#242824]' },
+                  { label: 'Cash & Bank', value: summary.cashAndBank, color: 'text-emerald-700' },
+                  { label: 'Money To Get (Receivables)', value: summary.receivables, color: 'text-emerald-700' },
+                  { label: 'Dues / Liabilities (Less)', value: `-${new Decimal(summary.supplierPayables).plus(summary.loansAndLiabilities).toFixed(2)}`, color: 'text-red-700' },
+                  { label: 'Shop Expenses (Less)', value: `-${summary.expenses}`, color: 'text-amber-800' },
+                ].map((line) => (
+                  <div
+                    key={line.label}
+                    className="flex items-center justify-between gap-4 py-2.5 border-b border-[#E5E5E0] text-sm"
+                  >
+                    <span className="text-[#5C635C]">{line.label}</span>
+                    <span className={`font-medium tabular-nums text-right ${line.color}`}>
+                      {formatINR(line.value)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between gap-4 pt-4 mt-2 text-base font-semibold text-[#242824]">
+                <span>Net Financial Position</span>
                 <span className="tabular-nums text-[#245C45]">
                   {formatINR(summary.netBusinessAssets)}
                 </span>
               </div>
-              <div className="pt-3 border-t border-[#E5E5E0] text-xs text-[#5C635C] space-y-1">
-                <p>
-                  Estimated Selling Value (Informational):{' '}
-                  <strong className="tabular-nums">{formatINR(summary.estimatedSellingValue)}</strong>
-                </p>
-                <p>
-                  Estimated Gross Margin (Before Expenses):{' '}
-                  <strong className="tabular-nums">{formatINR(summary.estimatedGrossMargin)}</strong>
-                </p>
+            </section>
+
+            {/* Right: Valuation & Zakat Summary */}
+            <section className="bg-white rounded-xl border border-[#E5E5E0] p-6 flex flex-col justify-between">
+              <div className="space-y-1">
+                <h2 className="text-base font-semibold text-[#242824] mb-3">
+                  Valuation &amp; Zakat
+                </h2>
+                <div className="flex items-center justify-between gap-4 py-2.5 border-b border-[#E5E5E0] text-sm">
+                  <span className="text-[#5C635C]">Stock Value (Purchase Cost)</span>
+                  <span className="font-medium tabular-nums text-[#242824]">
+                    {formatINR(summary.stockPurchaseValue)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-2.5 border-b border-[#E5E5E0] text-sm">
+                  <span className="text-[#5C635C]">Estimated Selling Value</span>
+                  <span className="font-medium tabular-nums text-[#245C45]">
+                    {formatINR(summary.estimatedSellingValue)}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-4 py-2.5 border-b border-[#E5E5E0] text-sm">
+                  <span className="text-[#5C635C]">Estimated Gross Margin</span>
+                  <span className="font-medium tabular-nums text-[#242824]">
+                    {formatINR(summary.estimatedGrossMargin)}
+                  </span>
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+
+              <div className="flex items-center justify-between gap-4 pt-4 mt-2 text-base font-semibold text-[#242824]">
+                <span>Total Zakat (2.5%)</span>
+                <span className="tabular-nums text-[#245C45]">
+                  {formatINR(
+                    Decimal.max(0, new Decimal(summary.netBusinessAssets))
+                      .mul('0.025')
+                      .toDecimalPlaces(2)
+                  )}
+                </span>
+              </div>
+            </section>
+          </div>
+        )
       )}
 
       {activeTab === 'shareholder_report' && (
