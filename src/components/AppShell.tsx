@@ -189,7 +189,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E5E5E0] grid grid-cols-4"
+        className={`md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E5E5E0] grid ${
+          permissions.canViewFinancials ? 'grid-cols-4' : 'grid-cols-3'
+        }`}
       >
         {MOBILE_PRIMARY_NAV.map((item) => {
           const Icon = item.icon;
@@ -209,18 +211,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           );
         })}
 
-        <button
-          type="button"
-          onClick={() => setMoreOpen(true)}
-          className={`flex flex-col items-center justify-center py-2.5 text-[11px] font-medium ${
-            ['/accounts', '/reports', '/settings'].some((p) => pathname.startsWith(p))
-              ? 'text-[#245C45]'
-              : 'text-[#5C635C]'
-          }`}
-        >
-          <MoreHorizontal className="w-5 h-5 mb-0.5" />
-          <span>More</span>
-        </button>
+        {permissions.canViewFinancials && (
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            className={`flex flex-col items-center justify-center py-2.5 text-[11px] font-medium ${
+              ['/accounts', '/reports', '/settings'].some((p) => pathname.startsWith(p))
+                ? 'text-[#245C45]'
+                : 'text-[#5C635C]'
+            }`}
+          >
+            <MoreHorizontal className="w-5 h-5 mb-0.5" />
+            <span>More</span>
+          </button>
+        )}
       </nav>
 
       {/* Mobile "More" Drawer */}

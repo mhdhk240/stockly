@@ -16,6 +16,7 @@ export interface ValuationSummary {
   receivables: string;
   supplierPayables: string;
   loansAndLiabilities: string;
+  expenses: string;
   totalLiabilities: string;
   adjustments: string;
   eligibleBusinessAssets: string;
@@ -122,6 +123,7 @@ export function calculateValuation(
   let receivables = new Decimal(0);
   let supplierPayables = new Decimal(0);
   let loansAndLiabilities = new Decimal(0);
+  let expenses = new Decimal(0);
   let adjustments = new Decimal(0);
 
   for (const entry of financialEntries) {
@@ -143,13 +145,16 @@ export function calculateValuation(
       case 'loans_liabilities':
         loansAndLiabilities = loansAndLiabilities.plus(amt);
         break;
+      case 'expenses':
+        expenses = expenses.plus(amt);
+        break;
       case 'adjustments':
         adjustments = adjustments.plus(amt);
         break;
     }
   }
 
-  const totalLiabilities = supplierPayables.plus(loansAndLiabilities);
+  const totalLiabilities = supplierPayables.plus(loansAndLiabilities).plus(expenses);
   const eligibleBusinessAssets = stockPurchaseTotal
     .plus(cashAndBank)
     .plus(otherAssets)
@@ -175,6 +180,7 @@ export function calculateValuation(
       receivables: receivables.toFixed(2),
       supplierPayables: supplierPayables.toFixed(2),
       loansAndLiabilities: loansAndLiabilities.toFixed(2),
+      expenses: expenses.toFixed(2),
       totalLiabilities: totalLiabilities.toFixed(2),
       adjustments: adjustments.toFixed(2),
       eligibleBusinessAssets: eligibleBusinessAssets.toFixed(2),

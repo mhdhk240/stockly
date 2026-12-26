@@ -134,6 +134,7 @@ export type FinancialCategory =
   | 'receivables'
   | 'supplier_payables'
   | 'loans_liabilities'
+  | 'expenses'
   | 'other_assets'
   | 'adjustments';
 
@@ -171,6 +172,12 @@ export const FINANCIAL_CATEGORIES: {
     value: 'loans_liabilities',
     label: 'Loans & Other Liabilities',
     description: 'Bank loans, personal business loans, or unpaid bills',
+    group: 'liability',
+  },
+  {
+    value: 'expenses',
+    label: 'Shop Expenses',
+    description: 'Rent, electricity, staff wages, transport, and other shop expenses',
     group: 'liability',
   },
   {

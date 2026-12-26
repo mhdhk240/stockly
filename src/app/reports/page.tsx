@@ -332,6 +332,7 @@ export default function ReportsPage() {
                 { label: 'Customer Receivables', value: summary.receivables },
                 { label: 'Supplier Payables (Less)', value: `-${summary.supplierPayables}` },
                 { label: 'Loans & Other Liabilities (Less)', value: `-${summary.loansAndLiabilities}` },
+                { label: 'Shop Expenses (Less)', value: `-${summary.expenses}` },
               ].map((line) => (
                 <div key={line.label} className="flex justify-between py-2 border-b border-[#E5E5E0]">
                   <span className="text-[#5C635C]">{line.label}</span>

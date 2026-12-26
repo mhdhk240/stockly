@@ -126,7 +126,7 @@ create table if not exists public.financial_entries (
   session_id uuid not null references public.stock_sessions(id) on delete cascade,
   category text not null check (category in (
     'cash', 'bank', 'receivables', 'supplier_payables',
-    'loans_liabilities', 'other_assets', 'adjustments'
+    'loans_liabilities', 'expenses', 'other_assets', 'adjustments'
   )),
   description text not null,
   amount numeric(14, 2) not null,
