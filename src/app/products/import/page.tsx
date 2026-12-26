@@ -315,28 +315,6 @@ export default function ImportProductsPage() {
       {/* Step 3: Preview & Validate */}
       {step === 3 && validation && (
         <div className="space-y-4">
-          {importResult && (
-            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-sm font-semibold text-emerald-900">
-                    Import Complete
-                  </p>
-                  <p className="text-xs text-emerald-800 mt-0.5">
-                    {importResult.importedCount} new products added · {importResult.updatedCount} existing products updated · {importResult.errorCount} rows skipped due to errors.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/products"
-                className="px-4 py-2 rounded-lg bg-[#245C45] text-white text-xs font-medium shrink-0"
-              >
-                View Products
-              </Link>
-            </div>
-          )}
-
           {/* Summary Counts */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="bg-white rounded-xl border border-[#E5E5E0] p-4">
@@ -418,23 +396,45 @@ export default function ImportProductsPage() {
             </div>
           </div>
 
-          <div className="flex justify-between">
-            <button
-              type="button"
-              onClick={() => setStep(2)}
-              className="px-4 py-2 rounded-lg border border-[#E5E5E0] bg-white text-sm font-medium text-[#242824]"
-            >
-              Back to Mapping
-            </button>
-            <button
-              type="button"
-              disabled={validation.validCount === 0 || Boolean(importResult)}
-              onClick={handleConfirmImport}
-              className="px-5 py-2.5 rounded-lg bg-[#245C45] hover:bg-[#1D4B38] disabled:opacity-50 text-white text-sm font-medium"
-            >
-              Import {validation.validCount} Valid Products
-            </button>
-          </div>
+          {importResult ? (
+            <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                <div>
+                  <p className="text-sm font-semibold text-emerald-900">
+                    Import Complete
+                  </p>
+                  <p className="text-xs text-emerald-800 mt-0.5">
+                    {importResult.importedCount} added · {importResult.updatedCount} updated · {importResult.errorCount} skipped
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/products"
+                className="px-5 py-2.5 rounded-lg bg-[#245C45] hover:bg-[#1D4B38] text-white text-sm font-medium shrink-0 text-center"
+              >
+                View Products
+              </Link>
+            </div>
+          ) : (
+            <div className="flex justify-between">
+              <button
+                type="button"
+                onClick={() => setStep(2)}
+                className="px-4 py-2 rounded-lg border border-[#E5E5E0] bg-white text-sm font-medium text-[#242824]"
+              >
+                Back to Mapping
+              </button>
+              <button
+                type="button"
+                disabled={validation.validCount === 0}
+                onClick={handleConfirmImport}
+                className="px-5 py-2.5 rounded-lg bg-[#245C45] hover:bg-[#1D4B38] disabled:opacity-50 text-white text-sm font-medium"
+              >
+                Import {validation.validCount} Valid Products
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
